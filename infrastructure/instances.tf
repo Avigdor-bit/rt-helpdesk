@@ -18,8 +18,8 @@ module "ci_host" {
   name              = "rt-helpdesk-ci-host"
   ami               = "ami-0c6ce2792061d6494"
   instance_type     = "t3.medium"
-  subnet_id         = data.aws_subnet.public.id
-  security_group_id = data.aws_security_group.ci.id
+  subnet_id         = aws_subnet.public.id
+  security_group_id = aws_security_group.ci.id
   key_name          = local.ssh_public_key_exists ? aws_key_pair.admin["admin"].key_name : null
 }
 
@@ -30,8 +30,8 @@ module "app_host" {
   name              = "rt-helpdesk-app-host"
   ami               = "ami-0c6ce2792061d6494"
   instance_type     = "t3.large"
-  subnet_id         = data.aws_subnet.public.id
-  security_group_id = data.aws_security_group.app.id
+  subnet_id         = aws_subnet.public.id
+  security_group_id = aws_security_group.app.id
   key_name          = local.ssh_public_key_exists ? aws_key_pair.admin["admin"].key_name : null
-  instance_profile  = data.aws_iam_instance_profile.app.name
+  instance_profile  = aws_iam_instance_profile.app.name
 }

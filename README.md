@@ -1,46 +1,49 @@
- 🎫 RT Helpdesk — DevOps Final Project
 
-> A Flask + PostgreSQL helpdesk application delivered through a complete DevOps lifecycle: AWS infrastructure as code, container packaging, a kind Kubernetes cluster, Jenkins CI/CD to Amazon ECR, Prometheus/Grafana monitoring, persistent storage, and S3-backed backup and recovery.
+# 🎫 RT Helpdesk — DevOps Final Project
+
+> A Flask + PostgreSQL helpdesk application delivered through a DevOps lifecycle: AWS infrastructure as code, container packaging, a single-node kind Kubernetes cluster, Jenkins CI/CD to Amazon ECR, Prometheus/Grafana monitoring, persistent storage, and S3-backed backup and recovery.
 
 ---
 
- 📖 Overview
+## 📖 Overview
 
-This repository contains the implementation of the RT Helpdesk DevOps final project. It is built around a Flask ticketing application backed by PostgreSQL and deployed to a single-node [kind](https://kind.sigs.k8s.io/) Kubernetes cluster on an AWS EC2 application host. A separate AWS EC2 CI host runs Jenkins (controller + agent), which tests the application, builds and publishes container images to Amazon ECR, and deploys releases to the cluster over SSH.
+This repository contains the implementation of the RT Helpdesk DevOps final project for Real Time College. It uses a supplied Flask ticketing application backed by PostgreSQL. The project focuses on deploying, operating, testing and monitoring the application through DevOps tools and workflows; application business logic was not the focus of the work.
 
-The project follows the six-milestone course architecture and is backed by execution evidence rather than descriptions of intended functionality.
+The application was deployed to a single-node [kind](https://kind.sigs.k8s.io/) Kubernetes cluster on an AWS EC2 application host. A separate AWS EC2 CI host runs Jenkins with a controller and a separate build agent. The pipeline checks out source code, runs tests, builds and publishes container images to Amazon ECR, and deploys approved releases to the application cluster over SSH.
+
+The implementation follows the six-milestone course architecture. Claims about completed work are supported by recorded validation evidence, with known limitations identified separately.
 
 | Milestone | Status | Summary |
 |---|---|---|
-| 🟢 M1 — Application and source control | ✅ Complete | Flask/PostgreSQL app, API + health/version endpoints, DB init, tests, Git |
-| 🟡 M2 — AWS infrastructure and Terraform | ⚠️ Implemented, with caveat | Two EC2 hosts, VPC/networking, IAM, S3-backed remote state; adoption reconciliation remains |
-| 🟢 M3 — Containerization and Kubernetes | ✅ Implemented | kind cluster, app + PostgreSQL deployments, PVC, init job, service, hardening |
-| 🟢 M4 — Jenkins CI/CD and Amazon ECR | ✅ Implemented | Checkout, tests, build, ECR push, manual approval, SSH deploy, rollout, smoke test |
-| 🟢 M5 — Monitoring, backup and recovery | ✅ Implemented | Prometheus, Grafana, dashboard, DB alert, S3 backup, separate-DB restore verification |
-| 🟢 M6 — Documentation and final submission | ✅ Complete | README, API docs, validation docs, evidence package, synchronized GitHub submission |
+| 🟢 M1 — Application and source control | Implemented | Supplied Flask/PostgreSQL application, API and health endpoints, tests, and Git-based source control |
+| 🟢 M2 — AWS infrastructure and Terraform | Implemented and validated | Two EC2 hosts, VPC networking, security groups, IAM, encrypted and versioned S3 remote state with native lockfile support, backup storage, and a configured monthly cost budget with SNS/SMS notifications; fresh Terraform plan returned no changes |
+| 🟢 M3 — Containerization and Kubernetes | Implemented | Containerized application, kind cluster, application and PostgreSQL workloads, PVC, initialization job and service |
+| 🟢 M4 — Jenkins CI/CD and Amazon ECR | Implemented | Checkout, tests, image build and publication, release approval, SSH deployment, rollout and smoke checks |
+| 🟢 M5 — Monitoring, backup and recovery | Implemented and validated | Prometheus and Grafana monitoring, database availability alert with documented firing and recovery, PostgreSQL persistence verification, and successful S3 backup restoration into a separate database |
+| 🟢 M6 — Documentation and submission | Documentation prepared | README, API and packaging documentation, validation records and supporting evidence |
 
 ---
 
- 🏗️ Architecture
+## 🏗️ Architecture
+
+**AWS region:** `il-central-1`
 
 ```text
-AWS region: il-central-1
-
 ┌──────────────────────────────────────────────────────────────────────┐
 │ AWS VPC / Networking / Security Groups / IAM Instance Profiles       │
 │                                                                      │
 │  ┌──────────────────────────────┐      ┌───────────────────────────┐ │
 │  │ CI host — t3.medium          │      │ App host — t3.large       │ │
 │  │                              │      │                           │ │
-│  │ Jenkins controller + agent   │      │ Single-node kind cluster  │ │
-│  │  - checkout                  │      │                           │ │
-│  │  - tests                     │      │ helpdesk namespace        │ │
-│  │  - image build               │      │  - Flask application      │ │
-│  │  - ECR publication           │      │  - PostgreSQL             │ │
-│  │  - release approval          │      │  - PersistentVolumeClaim  │ │
-│  │  - SSH deployment            │      │  - init DB job            │ │
-│  │  - rollout + smoke test      │      │  - application service    │ │
-│  │                              │      │                           │ │
+│  │ Jenkins controller           │      │ Single-node kind cluster  │ │
+│  │ Separate build agent         │      │                           │ │
+│  │  - source checkout           │      │ helpdesk namespace        │ │
+│  │  - automated tests           │      │  - Flask API              │ │
+│  │  - container image build     │      │  - PostgreSQL             │ │
+│  │  - ECR publication           │      │  - PersistentVolumeClaim  │ │
+│  │  - release approval          │      │  - database init job      │ │
+│  │  - SSH deployment            │      │  - internal API service   │ │
+│  │  - rollout and smoke checks  │      │                           │ │
 │  │                              │      │ monitoring namespace      │ │
 │  │                              │      │  - Prometheus             │ │
 │  │                              │      │  - Grafana                │ │
@@ -50,42 +53,48 @@ AWS region: il-central-1
 │                 ▼                                    ▼               │
 │        ┌─────────────────┐                  ┌─────────────────────┐  │
 │        │ Amazon ECR      │                  │ Amazon S3           │  │
-│        │ container images│                  │ Terraform state     │  │
-│        └─────────────────┘                  │ PostgreSQL backups  │  │
-│                                             └─────────────────────┘  │
+│        │ Container image │                  │ Terraform state     │  │
+│        │ registry        │                  │ PostgreSQL backups  │  │
+│        └─────────────────┘                  └─────────────────────┘  │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
- Components
+### Components
 
 | Component | Host / Namespace | Details |
 |---|---|---|
-| Jenkins controller + agent | CI host (`t3.medium`) | Runs the release pipeline |
-| kind cluster | App host (`t3.large`) | Single-node Kubernetes |
-| Flask application | `helpdesk` namespace | Non-root UID/GID `10001`, read-only root FS, Gunicorn |
-| PostgreSQL | `helpdesk` namespace | PersistentVolumeClaim-backed |
-| init DB job | `helpdesk` namespace | Schema initialization (`init-db.yaml`) |
-| Prometheus / Grafana | `monitoring` namespace | 15s scrape interval; Grafana 11.4.0 |
+| Jenkins controller | CI host (`t3.medium`) | Coordinates CI/CD pipeline execution |
+| Jenkins build agent | CI host (`t3.medium`) | Separate agent process used for build work |
+| kind cluster | App host (`t3.large`) | Single-node Kubernetes environment |
+| Flask application | `helpdesk` namespace | Non-root UID/GID `10001`, read-only root filesystem configuration and Gunicorn |
+| PostgreSQL | `helpdesk` namespace | PersistentVolumeClaim-backed database |
+| Database initialization | `helpdesk` namespace | Schema initialization job |
+| Prometheus | `monitoring` namespace | Scrapes application metrics at a 15-second interval |
+| Grafana | `monitoring` namespace | RT Helpdesk dashboard; latest inspected AWS deployment used Grafana 13.3.0 |
 | Amazon ECR | AWS | Container image registry |
-| Amazon S3 | AWS | Terraform remote state + PostgreSQL backups |
+| Amazon S3 | AWS | Encrypted Terraform remote state and PostgreSQL backup storage |
 
 ---
 
- ✅ Prerequisites
+## ✅ Prerequisites
 
-Before reproducing the project you will need:
+To reproduce the project, the following are required:
 
-- An AWS account with permissions for EC2, VPC, IAM, ECR, and S3.
+- An AWS account with permissions for EC2, VPC, IAM, ECR and S3.
 - AWS CLI configured for region `il-central-1`.
-- Terraform `>= 1.x` installed.
-- Docker installed locally (for building and kind).
-- `kubectl` and `kind` installed.
-- An SSH key pair for accessing the EC2 hosts.
-- A GitHub account for source control and the repository.
+- Terraform compatible with the configuration's version constraints.
+- Docker installed locally or on the appropriate build host.
+- `kubectl` and `kind` installed where Kubernetes administration is performed.
+- An SSH key pair and approved network access to the EC2 hosts.
+- A GitHub account and access to the project repository.
+
+The deployed AWS environment uses existing infrastructure and remote Terraform state. The commands below are an implementation guide, not authorization to apply infrastructure changes to an existing account.
 
 ---
 
- 📂 Repository Structure
+---
+
+## 📂 Repository Structure
 
 ```text
 rt-helpdesk/
@@ -104,7 +113,7 @@ rt-helpdesk/
 ├── monitoring/
 │   ├── prometheus/
 │   └── grafana/
-├── terraform/                  VPC, EC2, IAM, S3 backend (26 tracked resources)
+├── infrastructure/             VPC, EC2, IAM, S3 backend (26 tracked resources)
 ├── jenkins/
 │   ├── Jenkinsfile
 │   └── release.sh
@@ -127,228 +136,163 @@ rt-helpdesk/
 
 ---
 
- 🛠️ Step-by-Step Build Guide
+## 🛠️ Step-by-Step Build Guide
 
 The steps below mirror the six milestones. Commands are representative of the implementation and should be adapted to your environment.
 
- Step 1 — Build the Application (Milestone 1)
+### Step 1 — Validate the Supplied Application and Establish Source Control (Milestone 1)
 
-1. Create the Flask application with ticket-management endpoints, health, and version endpoints.
-2. Integrate PostgreSQL using environment-variable configuration.
-3. Add a database initialization path so the schema can be created on first boot.
-4. Write tests covering the application, API, and PostgreSQL integration.
-5. Initialize Git and push the project to GitHub.
+The project starts with a supplied Flask ticket-management application backed by PostgreSQL. Application business-logic and frontend development were not required.
+
+1. Review the supplied application structure, API endpoints, health and version endpoints, and environment-variable configuration.
+2. Verify the supplied database initialization and seed workflow.
+3. Run the application and API test suite, including the database integration tests.
+4. Check the application packaging and runtime behavior without introducing unrelated application features.
+5. Establish Git source control and publish the project repository to GitHub.
+
+The recorded combined test result is **36 passed**: 28 application, unit and API tests, and 8 PostgreSQL integration tests. The integration tests used the embedded PGlite PostgreSQL engine and the psycopg client, as documented in `docs/VALIDATION.md`.
+
+Run the tests with:
 
 ```bash
-Run the test suite
 pytest -v
 
-Expected: 36 passed
-  28 application / unit / API tests
-   8 PostgreSQL integration tests
 ```
-
-A successful App CI run is documented here:
-🔗 https://github.com/Avigdor-bit/rt-helpdesk/actions/runs/44917156684
 
 ---
 
- Step 2 — Provision AWS Infrastructure (Milestone 2)
+### Step 2 — Provision AWS Infrastructure (Milestone 2)
 
-1. Configure the Terraform S3 backend with encryption and state locking.
-2. Define the VPC and networking (subnets, route tables, internet gateway).
-3. Create security groups for the CI host and application host.
-4. Create IAM roles and instance profiles for each host.
-5. Provision the two EC2 hosts:
+The AWS infrastructure is managed with Terraform in the `infrastructure/` directory, using the existing remote state in S3.
 
-| Host | Instance type | Role |
+The project architecture uses two EC2 hosts:
+
+| Host | Instance type | Purpose |
 |---|---|---|
-| CI host | `t3.medium` | Jenkins controller and agent |
-| Application host | `t3.large` | Kubernetes application environment |
+| CI host | `t3.medium` | Jenkins controller and separate build agent |
+| Application host | `t3.large` | Single-node kind Kubernetes environment |
 
-```bash
-cd terraform/
-terraform init
-terraform plan
-terraform apply
-```
+The Terraform-managed infrastructure includes:
 
-```hcl
-backend.tf (representative)
-terraform {
-  backend "s3" {
-    bucket         = "rt-helpdesk-tfstate"
-    key            = "rt-helpdesk/terraform.tfstate"
-    region         = "il-central-1"
-    encrypt        = true
-    dynamodb_table = "rt-helpdesk-tf-lock"
-  }
-}
-```
+- A VPC, public subnet, internet gateway, route table and route association.
+- Separate security groups for the CI and application hosts.
+- IAM roles and policies, with an instance profile for the application host.
+- The two EC2 instances.
+- An encrypted, versioned S3 Terraform state bucket with native S3 lockfile support.
+- S3 backup storage for PostgreSQL backups.
 
-> ⚠️ Caveat: The existing state tracks 26 resources including both EC2 instances. Additional Terraform adoption-related changes exist in the local working tree but were deliberately excluded from the final submission commit. The committed configuration alone does not establish that every current AWS resource can be recreated without further reconciliation.
+#### M2 validation performed on 30 November 2026
 
----
+- **Terraform configuration:** `terraform validate` completed successfully.
+- **Terraform plan:** `terraform plan -no-color -detailed-exitcode` refreshed the 26 resource addresses in state, reported `No changes. Your infrastructure matches the configuration.`, and returned exit code `0`.
+- **Existing adoption declarations:** All 23 destinations in the existing import declarations were already represented in state with matching resource IDs. The import declarations were not reapplied.
+- **EC2 inventory:** Both project hosts were verified in the project VPC. An additional `rt-helpdesk` `t3.micro` instance was found in a separate VPC and is outside this project's Terraform state and two-host architecture.
+- **Remote state bucket:** AWS-side checks confirmed versioning, AES256 encryption, all four S3 Block Public Access settings, and BucketOwnerEnforced ownership.
+- **Security groups:** CI inbound SSH and Jenkins access are restricted to the configured administrator IP. Application-host SSH is restricted to the administrator and CI security group. Both project security groups currently permit unrestricted IPv4 egress.
+- **Cost monitoring:** The `RT-Helpdesk-Monthly-Cost` budget is configured at USD 5 per month, with actual-cost notification thresholds at 50%, 80% and 100%. All three thresholds route to the project SNS topic, which has one confirmed SMS subscription.
 
- Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
+**Operational caution:** These checks validate the resources represented in the current Terraform state; they do not establish that every AWS resource in the account is managed by this project. The budget and SNS configuration were inspected, but a live threshold-crossing SMS delivery test was not performed during this validation.
 
-1. Write the Dockerfile with hardening controls:
+The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, key `rt-helpdesk/infrastructure.tfstate`, region `il-central-1`, encryption, and native S3 lockfile support (`use_lockfile = true`).
 
-```dockerfile
-Representative hardening
-FROM python:3.12-slim
-RUN groupadd -g 10001 app && useradd -u 10001 -g app app
-WORKDIR /app
-COPY . .
-RUN pip install --no-cache-dir -r requirements.txt
-USER 10001:10001
-EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "app:app"]
-```
+The validation above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. Review any proposed plan and obtain explicit authorization before applying infrastructure changes.
 
-2. Build the image:
+### Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
 
-```bash
-docker build -t rt-helpdesk:local .
-```
+The Dockerfile uses three stages: `base` installs runtime dependencies, `test` adds development dependencies and runs pytest, and `runtime` is the final/default application image.
 
-3. Create the kind cluster on the application host:
+The runtime image runs as UID/GID `10001`, serves the application with Gunicorn on port `8000`, and defines a `/healthz` health check.
 
-```bash
-kind create cluster --name rt-helpdesk
-kubectl get nodes
-```
+Build the local runtime image:
 
-4. Apply the Kubernetes manifests:
+    docker build -t rt-helpdesk:local .
 
-```bash
-kubectl apply -f k8s/namespace.yaml
-kubectl apply -f k8s/pvc.yaml
-kubectl apply -f k8s/postgres-deployment.yaml
-kubectl apply -f k8s/init-db.yaml
-kubectl apply -f k8s/deployment.yaml
-kubectl apply -f k8s/service.yaml
-```
-
-5. Verify persistence: Replace the PostgreSQL pod and confirm the bound PVC and database fingerprint remain unchanged.
-
-```bash
-kubectl -n helpdesk delete pod -l app=postgres
-kubectl -n helpdesk get pvc
-```
-
-Container hardening applied:
-
-- 🔒 Non-root execution
-- 🆔 UID/GID `10001`
-- 📖 Read-only root filesystem
-- ✍️ Writable `/tmp`
-- 🦄 Gunicorn-based serving
-
----
-
- Step 4 — Build the Jenkins CI/CD Pipeline (Milestone 4)
-
-1. Install Jenkins on the CI host with a controller/agent arrangement.
-2. Create credentials:
-   - ECR publisher credential
-   - SSH deployment credential
-   - Known-hosts file (strict host-key checking)
-3. Add a `Jenkinsfile` implementing the eight-step release workflow:
-
-```groovy
-pipeline {
-  agent any
-  stages {
-    stage('Checkout')            { steps { checkout scm } }
-    stage('Test')                { steps { sh 'pytest -v' } }
-    stage('Build Image')         { steps { sh 'docker build -t rt-helpdesk:$BUILD_NUMBER .' } }
-    stage('Push to ECR')         { steps { sh './jenkins/ecr-push.sh $BUILD_NUMBER' } }
-    stage('Release Approval')    { steps { input 'Approve deployment?' } }
-    stage('Deploy')              { steps { sh './jenkins/release.sh $BUILD_NUMBER' } }
-    stage('Rollout')             { steps { sh 'kubectl -n helpdesk rollout status deploy/rt-helpdesk' } }
-    stage('Smoke Test')          { steps { sh 'python traffic.py' } }
-  }
-}
-```
-
-4. Deploy over SSH to the private application-host address using the release script, then run the smoke test against the cluster service.
-
-> ↩️ Rollback note: A separate rollback demonstration was performed on a disposable local kind cluster by injecting an invalid image digest and restoring a known-good deployment through the release script. This is useful rollback evidence but is not a Jenkins-triggered or AWS-host rollback.
-
----
-
- Step 5 — Add Monitoring, Backup and Recovery (Milestone 5)
-
-1. Deploy Prometheus and Grafana into the `monitoring` namespace:
-
-```bash
-kubectl apply -f monitoring/prometheus/
-kubectl apply -f monitoring/grafana/
-```
-
-2. Configure scraping at a 15-second interval and build the RT Helpdesk dashboard (7 panels).
-
-3. Add a database availability alert and validate it:
-
-```text
-Make PostgreSQL unavailable → alert fires after ~60s → restore DB → alert clears
-```
-
-> 📣 No external notification delivery (e.g., email/Slack/PagerDuty) is claimed.
-
-4. Implement the backup process:
-
-```bash
-Backup (representative)
-SA_TOKEN=$(kubectl -n helpdesk create token backup-sa --duration=15m)
-PGPASSWORD="$PGPASSWORD" pg_dump -h "$PGHOST" -U "$PGUSER" \
-  -Fc "$PGDATABASE" > "backup-$(date +%F).dump"
-aws s3 cp "backup-$(date +%F).dump" s3://rt-helpdesk-backups/ --sse
-```
-
-5. Verify restore into a separate disposable database:
-
-```bash
-Restore into a NEW database (never overwrite the live DB)
-createdb rt_helpdesk_restore
-pg_restore -d rt_helpdesk_restore backup-YYYY-MM-DD.dump
-psql -d rt_helpdesk_restore -c "SELECT count(*) FROM tickets;"
-```
-
-Five records were compared and matched against the source, and the live database was not overwritten.
-
----
-
- Step 6 — Document, Validate and Submit (Milestone 6)
-
-1. Write the documentation package:
+The kind configuration and Kubernetes manifests are maintained under `reference/k8s/`:
 
 | File | Purpose |
 |---|---|
-| `README.md` | Project overview and build guide |
+| `kind.yaml` | Single-control-plane kind cluster |
+| `app.yaml` | App configuration, PostgreSQL StatefulSet, API Deployment and services |
+| `init-db.yaml` | Database initialization Job |
+| `release-rbac.yaml` | Restricted Jenkins release permissions |
+| `backup-rbac.yaml` | Restricted backup permissions |
+| `monitoring.yaml` | Prometheus and Grafana workloads, storage and discovery permissions |
+
+The API runs as one replica in the `helpdesk` namespace. PostgreSQL runs as a one-replica StatefulSet with a 2 GiB PVC. Monitoring runs in the `monitoring` namespace.
+
+Application hardening includes non-root execution, a read-only root filesystem, writable `/tmp`, dropped Linux capabilities, disabled privilege escalation, and startup, liveness and readiness probes.
+
+PostgreSQL pod replacement was tested. The PVC remained Bound and the live ticket records retained their count and fingerprint.
+
+---
+
+### Step 4 — Build the Jenkins CI/CD Pipeline (Milestone 4)
+
+Jenkins runs on the CI host with a separate build agent labelled `helpdesk-build`. The pipeline is defined in the repository's root `Jenkinsfile`.
+
+The pipeline has five stages:
+
+1. **Checkout** — checks out the trusted `main` branch and verifies the checked-out revision against `origin/main`.
+2. **Integration Tests** — runs the Docker Compose test profile, which builds the test image and executes the test suite.
+3. **Build and Push** — builds the runtime image with the release SHA, authenticates to Amazon ECR, pushes the image and records its immutable digest.
+4. **Release Approval** — pauses for manual approval before deployment.
+5. **Deploy** — connects over SSH to the application host and runs `reference/scripts/release.sh` with the digest-pinned image reference.
+
+The release script uses the dedicated deployment kubeconfig and the restricted Jenkins Kubernetes permissions. It updates the `api` Deployment, waits for rollout, verifies the running version and readiness endpoint, and performs an application smoke check. If release validation fails, the script attempts to restore the previous image.
+
+The pipeline uses SSH host-key checking and cleans up its Compose test resources and workspace after execution.
+
+`traffic.py` is a separate shell-based traffic-generation helper; it is not a Jenkins pipeline stage. Run it with `bash traffic.py` when generating test traffic manually.
+
+---
+
+### Step 5 — Add Monitoring, Backup and Recovery (Milestone 5)
+
+Prometheus and Grafana are deployed in the `monitoring` namespace using the workloads and permissions defined in `reference/k8s/monitoring.yaml`.
+
+Prometheus scrapes the Helpdesk API at 15-second intervals. The Grafana dashboard (`rt-helpdesk`) contains seven panels covering target reachability, database availability, API request rate, HTTP 5xx percentage, P95 latency, response status rate and process memory.
+
+The `HelpdeskDatabaseUnavailable` alert monitors `helpdesk_database_up` and uses a 60-second pending period. A controlled database outage and recovery test was performed: the database availability metric reached zero, the alert fired, PostgreSQL was restored, and the alert cleared after recovery.
+
+No external email, Slack or PagerDuty notification delivery is claimed.
+
+#### Backup and recovery
+
+The repository includes `scripts/db_backup.py` and `scripts/db_restore.py`. These helpers perform local Docker Compose PostgreSQL backup and restore operations; they do not independently upload to or download from S3.
+
+S3 backup and recovery were verified separately. The archive `backups/helpdesk/20261124T200325Z.dump` was downloaded from the project backup bucket and restored into a disposable database. The restored five-ticket dataset matched the pre-backup verification, while the live database remained untouched with six tickets. The verification is recorded in `evidence/local/s3-restore-verification.txt`.
+
+The PostgreSQL persistence test also confirmed that replacing the database pod did not remove its PVC or the retained application data.
+
+---
+
+### Step 6 — Document, Validate and Submit (Milestone 6)
+
+The documentation package includes:
+
+| File | Purpose |
+|---|---|
+| `README.md` | Project overview, architecture and build guide |
 | `docs/API.md` | API reference |
-| `docs/CONTAINER_PACKAGING.md` | Packaging reference |
+| `docs/CONTAINER_PACKAGING.md` | Container packaging reference |
 | `docs/Final_Project_Brief.docx` | Project brief |
+| `docs/Final_Project_Brief.md` | Markdown version of the project brief |
+| `docs/MONITORING.md` | Monitoring documentation |
 | `docs/SOURCES.md` | Sources |
 | `docs/VALIDATION.md` | Validation record |
 | `reference/README.md` | Reference implementation notes |
 
-2. Correct the init manifest filename from `init-db.yam` → `init-db.yaml` (contents preserved).
+The Kubernetes database initialization manifest is `reference/k8s/init-db.yaml`.
 
-3. Commit and push, then verify synchronization:
+Validation evidence is maintained under `evidence/`, including the recorded test results, image information, Kubernetes troubleshooting, database persistence and S3 restore verification.
 
-```bash
-git push origin main
-git fetch origin
-git rev-list --left-right --count origin/main...HEAD   → 0 0
-git rev-parse origin/main                              → a9649c5
-git rev-parse HEAD                                     → a9649c5
-```
+The verified GitHub `main` baseline is `b87cc55`. The local and remote `main` references were previously confirmed synchronized at that commit. Subsequent local documentation and working-tree changes are not part of that baseline unless separately committed and pushed.
+
+Before submission, review the working tree, staged changes, documentation and evidence. Do not treat local changes as published until a fresh Git verification confirms their inclusion in the remote branch.
 
 ---
 
- 🔐 Security and Operational Practices
+## 🔐 Security and Operational Practices
 
 | Area | Practice |
 |---|---|
@@ -367,24 +311,28 @@ git rev-parse HEAD                                     → a9649c5
 
 ---
 
- 📈 Evidence and Verification
+## 📈 Evidence and Verification
 
-| Evidence | Location |
-|---|---|
-| 🧪 36 passing tests | Test run / `evidence/ci/` |
-| 🔄 App CI run | GitHub Actions run `44917156684` |
-| 🚀 Jenkins release + deployment | Jenkins build logs |
-| 📤 ECR image publication | ECR console / `evidence/image-uid.txt` |
-| 💾 PVC persistence after pod replacement | `evidence/` |
-| 🚨 Database alert fire + clear | Grafana / Prometheus |
-| ♻️ S3 restore into separate DB | `evidence/local/s3-restore-verification.txt` |
-| ↩️ Local rollback demonstration | Local kind evidence |
-| 🛠️ Kubernetes troubleshooting | `evidence/local/kubernetes-troubleshooting.txt` |
-| 🐧 Linux resource diagnosis | `evidence/local/linux-resource-diagnosis.txt` |
+| Evidence | Recorded result | Evidence location |
+|---|---|---|
+| 🧪 Application and database tests | 36 passed: 28 application, unit and API tests; 8 PostgreSQL integration tests | `evidence/local/pytest.txt`; test details in `docs/VALIDATION.md` |
+| 🔄 Application CI | Successful App CI run `44917156684` | [`evidence/ci/README.md`](evidence/ci/README.md) |
+| 🏗️ Terraform CI validation | Successful formatting and validation run `44916454285` | `evidence/ci/run-44916454285.json` |
+| 🚀 Jenkins release and deployment | Successful pipeline and rollout evidence; the deployed image digest is not established by the checked-in ECR record | Jenkins build logs and rollout evidence |
+| 📤 ECR image publication | Verified ECR publication for tag `94f3548`; this record does not establish deployment | `evidence/ecr/README.md`; `evidence/ecr-digest.txt` |
+| 🐧 Container runtime identity | Runtime UID/GID `10001` | `evidence/image-uid.txt` |
+| 💾 PostgreSQL PVC persistence | Data retained after pod replacement | `docs/VALIDATION.md` |
+| 🚨 Database availability alert | Alert fired during the controlled database outage and cleared after recovery | `docs/VALIDATION.md` |
+| ♻️ S3 backup restoration | Archive restored into a separate disposable database; five restored tickets matched the backup-time record, while the live database remained untouched | `evidence/local/s3-restore-verification.txt`; `docs/VALIDATION.md` |
+| ↩️ Release rollback behavior | Rollback script verified on a disposable local kind cluster; this was not a Jenkins or AWS rollback | `docs/VALIDATION.md` |
+| 🛠️ Kubernetes troubleshooting | Troubleshooting evidence and command results | `evidence/local/kubernetes-troubleshooting.txt` |
+| 🐧 Linux resource diagnosis | Resource diagnosis evidence and command results | `evidence/local/linux-resource-diagnosis.txt` |
+
+The App CI run and Terraform validation run are separate GitHub Actions workflows. Neither workflow, by itself, proves an AWS infrastructure deployment. The Jenkins and runtime evidence is documented separately above.
 
 ---
 
- 🚧 Known Limitations
+## 🚧 Known Limitations
 
 The following are not established as completed capabilities by the submitted evidence:
 
@@ -401,76 +349,68 @@ The following are not established as completed capabilities by the submitted evi
 
 ---
 
- ✅ Final Submission
+## ✅ Final Submission
 
-The final submission was committed and pushed successfully and is synchronized with GitHub.
+The project repository's verified GitHub `main` baseline is commit `b87cc55`. The local and remote `main` references were previously checked as synchronized.
 
-| Check | Result |
+| Check | Recorded result |
 |---|---|
-| `git push origin main` | ✅ Succeeded |
-| `git fetch origin` | ✅ Completed |
-| `git rev-list --left-right --count origin/main...HEAD` | ✅ `0 0` |
-| Remote `origin/main` | ✅ `a9649c5` |
-| Local `main` | ✅ `a9649c5` |
+| GitHub repository | `Avigdor-bit/rt-helpdesk` |
+| Verified local and remote baseline | `b87cc55` |
+| Earlier baseline | `a9649c5` remains an ancestor of the current main history |
 
-🔗 Repository: https://github.com/Avigdor-bit/rt-helpdesk
+The README and supporting project files have continued to receive local review and documentation updates. Those local changes must not be described as committed or pushed unless a later Git verification confirms that they were.
 
- Deliberately excluded local changes
+Repository: https://github.com/Avigdor-bit/rt-helpdesk
 
-The following were preserved locally but not staged, committed, pushed, or applied to AWS during finalization:
+### Submission and change-control note
 
-- `compose.yaml` modification
-- Uncommitted Terraform edits
-- Terraform adoption/import proposal files
-- Temporary scripts and packages
-- Additional untracked evidence and working files
+Do not infer that every current local change is included in the GitHub baseline. Review the working tree and staged changes before any commit or push. No commit or push is performed by the documentation changes described in this README update.
 
 ---
 
- 🏆 Overall Assessment
+## 🏆 Overall Assessment
 
-> 🎉 The RT Helpdesk DevOps project has reached a strong course-submission state. It demonstrates the principal DevOps lifecycle — application development, AWS infrastructure, containerization, automated testing, CI/CD, Kubernetes, monitoring, persistence, backup, and recovery — with evidence-backed claims and explicitly documented limitations.
+> The RT Helpdesk DevOps project demonstrates the principal DevOps lifecycle: application delivery, AWS infrastructure, containerization, automated testing, CI/CD, Kubernetes, monitoring, persistence, backup, and recovery. Implementation claims should be read together with the validation evidence and limitations documented in this repository.
 
 It is not represented as a fully production-hardened commercial platform.
 
 ---
 
- 📌 Recommended Next Step
+## 📌 Recommended Next Step
 
-> Preserve commit `a9649c5` as the final submission baseline.
-
-Do not make last-minute infrastructure changes, Terraform imports, AWS modifications, or unrelated file cleanups unless a specific assessment requirement calls for them.
+Preserve the verified Git history and review all outstanding local changes before deciding whether further documentation or evidence should be committed. Avoid last-minute infrastructure changes, Terraform imports, or AWS modifications unless a specific assessment requirement calls for them.
 
 ---
 
 ## Terraform State Synchronization Verification
 
-**Verification date:** 28 November 2026
+**Verification date:** 30 November 2026
 **AWS region:** `il-central-1`
 
-A normal `terraform plan -detailed-exitcode` completed successfully against the live AWS environment and reported:
+A fresh read-only Terraform plan completed against the existing remote state and live AWS environment:
+
+`terraform plan -no-color -detailed-exitcode`
+
+Result:
 
 `No changes. Your infrastructure matches the configuration.`
 
-Terraform refreshed 26 tracked resource addresses, including the two EC2 instances, VPC, subnet, networking, security groups, IAM resources, and S3 backup resources.
+Terraform refreshed the 26 resource addresses represented in state and returned exit code `0`.
 
 ### What this verifies
 
-- The local Terraform working configuration matched the refreshed Terraform state and live AWS infrastructure at the time of verification.
-- All 26 tracked resource addresses were successfully refreshed.
+- The Terraform configuration used for the check matched the refreshed state and the AWS attributes Terraform manages.
+- The 26 tracked resource addresses were refreshed successfully.
 - Terraform proposed no infrastructure changes.
 
-### Important distinction
+### Scope and qualifications
 
-This verification used the local working configuration, including adoption-related files that were not necessarily included in the official submission commit `a9649c5`.
+- This result applies to the 26 resources represented in the current Terraform state, not every resource in the AWS account.
+- An additional `rt-helpdesk` `t3.micro` instance exists in a separate VPC and is outside this project's Terraform state.
+- The 23 existing import destinations were already present in state; no imports were repeated.
+- Both project security groups currently permit unrestricted IPv4 egress.
+- Budget/SNS notification configuration and the confirmed SMS subscription were verified, but no live threshold-crossing delivery test was performed.
+- A successful plan does not prove a complete destroy-and-recreate lifecycle or independently establish the operational health of Jenkins, Kubernetes, the application, PostgreSQL, or monitoring.
 
-It therefore does not establish that the original submission commit alone contains everything required to reproduce or manage the current AWS infrastructure.
-
-### Limitations
-
-- A complete destroy-and-recreate lifecycle was not demonstrated.
-- This does not independently establish the operational health of Jenkins, Kubernetes, the application, PostgreSQL, or monitoring.
-- It does not prove that every AWS resource in the account is managed by Terraform.
-
-Final reference: a9649c5 on GitHub main
-
+**Change record:** No Terraform apply, import, state modification, or AWS infrastructure change was performed as part of this 30 November validation.

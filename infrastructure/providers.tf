@@ -9,3 +9,10 @@ provider "aws" {
     }
   }
 }
+
+
+# Import existing AWS infrastructure without applying default tags.
+provider "aws" {
+  alias  = "adoption"
+  region = "il-central-1"
+}

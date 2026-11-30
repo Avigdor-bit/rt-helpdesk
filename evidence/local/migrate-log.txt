@@ -1,0 +1,4 @@
+migrate-1  | Error: Database unavailable; check DB settings and server health
+migrate-1  | Database schema ready
+migrate-1  | Database schema ready
+migrate-1  | Database schema ready
