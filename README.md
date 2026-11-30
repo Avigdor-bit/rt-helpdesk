@@ -286,9 +286,9 @@ The Kubernetes database initialization manifest is `reference/k8s/init-db.yaml`.
 
 Validation evidence is maintained under `evidence/`, including the recorded test results, image information, Kubernetes troubleshooting, database persistence and S3 restore verification.
 
-The verified GitHub `main` baseline is `b87cc55`. The local and remote `main` references were previously confirmed synchronized at that commit. Subsequent local documentation and working-tree changes are not part of that baseline unless separately committed and pushed.
+The original full GitHub `main` submission was published at commit `99523d9` (`99523d9615e45b1b52c5ab5c65c4cc413c1533eb`). The earlier `b87cc55` commit is part of the project's history, not the submission baseline.
 
-Before submission, review the working tree, staged changes, documentation and evidence. Do not treat local changes as published until a fresh Git verification confirms their inclusion in the remote branch.
+The original full submission commit contains the application and project evidence baseline. The application release deployed to Kubernetes remains commit `9bd16a6`, as verified by the successful Jenkins deployment and the running image digest recorded below.
 
 ---
 
@@ -316,10 +316,11 @@ Before submission, review the working tree, staged changes, documentation and ev
 | Evidence | Recorded result | Evidence location |
 |---|---|---|
 | 🧪 Application and database tests | 36 passed: 28 application, unit and API tests; 8 PostgreSQL integration tests | `evidence/local/pytest.txt`; test details in `docs/VALIDATION.md` |
-| 🔄 Application CI | Successful App CI run `44917156684` | [`evidence/ci/README.md`](evidence/ci/README.md) |
-| 🏗️ Terraform CI validation | Successful formatting and validation run `44916454285` | `evidence/ci/run-44916454285.json` |
-| 🚀 Jenkins release and deployment | Successful pipeline and rollout evidence; the deployed image digest is not established by the checked-in ECR record | Jenkins build logs and rollout evidence |
-| 📤 ECR image publication | Verified ECR publication for tag `94f3548`; this record does not establish deployment | `evidence/ecr/README.md`; `evidence/ecr-digest.txt` |
+| 🔄 Application CI | Successful App CI run `46477802161` for the final submission commit | GitHub Actions; App CI workflow |
+| 🏗️ Terraform validation | `terraform fmt -check -recursive`, `terraform validate` and `terraform plan` passed; plan reported no changes | Active Terraform root: `infrastructure/` |
+| 🚀 Jenkins release and deployment | Jenkins build #7 successfully deployed application commit `9bd16a6`; Kubernetes rollout and application version were verified | Jenkins build #7 logs and archived release image record |
+| 📦 Deployed image identity | Running Kubernetes image matched ECR digest `sha256:6c00377ad683fb956eb8f45a353c15cb1fa42adb128f70a3307558e43213cce0` | Jenkins build #7 archive, Kubernetes image/imageID and ECR image lookup |
+| 📤 Historical ECR image publication | Tag `94f3548` and digest verified in ECR; this is separate from the deployed image above | `evidence/ecr/README.md`; `evidence/ecr-digest.txt` |
 | 🐧 Container runtime identity | Runtime UID/GID `10001` | `evidence/image-uid.txt` |
 | 💾 PostgreSQL PVC persistence | Data retained after pod replacement | `docs/VALIDATION.md` |
 | 🚨 Database availability alert | Alert fired during the controlled database outage and cleared after recovery | `docs/VALIDATION.md` |
@@ -351,21 +352,26 @@ The following are not established as completed capabilities by the submitted evi
 
 ## ✅ Final Submission
 
-The project repository's verified GitHub `main` baseline is commit `b87cc55`. The local and remote `main` references were previously checked as synchronized.
+The original full project submission was published on GitHub `main` at commit `99523d9615e45b1b52c5ab5c65c4cc413c1533eb`. This README includes subsequent infrastructure and cost-verification documentation.
 
 | Check | Recorded result |
 |---|---|
 | GitHub repository | `Avigdor-bit/rt-helpdesk` |
-| Verified local and remote baseline | `b87cc55` |
-| Earlier baseline | `a9649c5` remains an ancestor of the current main history |
+| Original full submission commit | `99523d9` |
+| Earlier baseline | `a9649c5` remains an ancestor of the project history |
+| Deployed application commit | `9bd16a6` |
+| Jenkins deployment | Build #7 — successful |
+| Running image digest | `sha256:6c00377ad683fb956eb8f45a353c15cb1fa42adb128f70a3307558e43213cce0` |
+| Final App CI | Run `46477802161` — passed |
+| Terraform plan | No changes |
 
-The README and supporting project files have continued to receive local review and documentation updates. Those local changes must not be described as committed or pushed unless a later Git verification confirms that they were.
+The original submission commit contains the application and deployment baseline; subsequent documentation updates do not represent a new application release. The deployed application version is identified separately above.
 
 Repository: https://github.com/Avigdor-bit/rt-helpdesk
 
 ### Submission and change-control note
 
-Do not infer that every current local change is included in the GitHub baseline. Review the working tree and staged changes before any commit or push. No commit or push is performed by the documentation changes described in this README update.
+The GitHub repository is the authoritative submitted project. Local untracked files are not part of the submission unless explicitly added and committed. The final commit and remote synchronization were verified separately.
 
 ---
 
@@ -414,3 +420,106 @@ Terraform refreshed the 26 resource addresses represented in state and returned 
 - A successful plan does not prove a complete destroy-and-recreate lifecycle or independently establish the operational health of Jenkins, Kubernetes, the application, PostgreSQL, or monitoring.
 
 **Change record:** No Terraform apply, import, state modification, or AWS infrastructure change was performed as part of this 30 November validation.
+
+## ☁️ Infrastructure and AWS Cost Verification
+
+### Terraform validation
+
+The Terraform configuration was checked from the `infrastructure/` directory.
+
+| Check | Result |
+|---|---|
+| `terraform fmt -check -recursive` | Passed |
+| `terraform validate` | Passed — configuration is valid |
+| `terraform plan -no-color` | Passed — no changes required |
+
+The plan refreshed the existing AWS resources and reported:
+
+> No changes. Your infrastructure matches the configuration.
+
+No Terraform apply was performed as part of this verification.
+
+### AWS EC2 infrastructure
+
+The following project instances were confirmed running in AWS region `il-central-1`:
+
+| Instance | Instance type | State | Private IP |
+|---|---|---|---|
+| `rt-helpdesk-ci-host` | `t3.medium` | Running | `10.0.1.27` |
+| `rt-helpdesk-app-host` | `t3.large` | Running | `10.0.1.138` |
+
+The CI host runs Jenkins and the separate build agent. The application host runs the kind Kubernetes cluster and its application and monitoring workloads.
+
+### Terraform remote state
+
+Terraform state is stored remotely in the S3 bucket:
+
+`rt-helpdesk-tfstate-391924456595-ilc1`
+
+Configured state key:
+
+`rt-helpdesk/infrastructure.tfstate`
+
+The backend uses S3 state locking through `use_lockfile`.
+
+### AWS monthly cost budget
+
+An AWS cost budget named `RT-Helpdesk-Monthly-Cost` is configured with a monthly limit of **USD 5.00**.
+
+The budget configuration was checked on **30 November 2026**.
+
+| Metric | Verified value |
+|---|---|
+| Budget type | Cost |
+| Budget period | Monthly |
+| Budget limit | USD 5.00 |
+| Actual spend reported | USD 0.00 |
+| Budget health | HEALTHY |
+| Last reported update | 30 November 2026, 22:23 (+02:00) |
+
+The reported spend is the value returned by AWS Budgets at the time of verification; it is not a guarantee of the final monthly bill.
+
+### Budget notifications
+
+Three actual-spend notifications are configured. Each has an SNS subscriber:
+
+| Threshold | Amount at the USD 5 budget limit | Notification state | Subscriber |
+|---:|---:|---|---|
+| 50% | USD 2.50 | OK | `rt-helpdesk-billing-alerts` |
+| 80% | USD 4.00 | OK | `rt-helpdesk-billing-alerts` |
+| 100% | USD 5.00 | OK | `rt-helpdesk-billing-alerts` |
+
+All three subscriptions were verified using AWS Budgets.
+
+SNS topic:
+
+`arn:aws:sns:il-central-1:391924456595:rt-helpdesk-billing-alerts`
+
+**Verification scope:** The budget thresholds and SNS subscriptions were confirmed to be configured. This check does not claim that a threshold-crossing notification was triggered or delivered.
+
+### Verification commands
+
+The following commands were used:
+
+```bash
+terraform -chdir=infrastructure fmt -check -recursive
+terraform -chdir=infrastructure validate
+terraform -chdir=infrastructure plan -no-color
+
+aws ec2 describe-instances \
+  --region il-central-1 \
+  --filters "Name=tag:Project,Values=rt-helpdesk" \
+  --query 'Reservations[].Instances[].{Name:Tags[?Key==`Name`]|[0].Value,Type:InstanceType,State:State.Name,PrivateIP:PrivateIpAddress}' \
+  --output table
+
+aws budgets describe-budgets \
+  --account-id 391924456595 \
+  --region us-east-1 \
+  --query 'Budgets[?BudgetName==`RT-Helpdesk-Monthly-Cost`]' \
+  --output json
+
+aws budgets describe-notifications-for-budget \
+  --account-id 391924456595 \
+  --budget-name RT-Helpdesk-Monthly-Cost \
+  --region us-east-1 \
+  --output json
