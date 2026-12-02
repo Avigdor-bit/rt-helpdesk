@@ -197,6 +197,31 @@ The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, k
 
 The validation above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. Review any proposed plan and obtain explicit authorization before applying infrastructure changes.
 
+<details>
+<summary><strong>AWS console evidence (3 screenshots)</strong></summary>
+
+#### AWS Billing Dashboard
+
+![AWS Billing Dashboard](evidence/aws/aws-billing-dashboard.png)
+
+*Billing and Cost Management overview showing month-to-date expenditure, budget health and cost anomaly status.*
+
+#### AWS Cost Trends
+
+![AWS Cost Trends](evidence/aws/aws-cost-trends.png)
+
+*AWS service-level cost breakdown, monthly expenditure and identified savings opportunities.*
+
+#### AWS EC2 Infrastructure
+
+![AWS EC2 Instances](evidence/aws/aws-ec2-instances.png)
+
+*Historical EC2 inventory captured on November 30, 2026, showing three running instances at that time. The project architecture uses the CI and application hosts; the additional t3.micro instance is outside the project's two-host Terraform scope. All three instances were stopped on December 2, 2026, after the evidence was captured.*
+
+</details>
+
+---
+
 ### Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
 
 The Dockerfile uses three stages: `base` installs runtime dependencies, `test` adds development dependencies and runs pytest, and `runtime` is the final/default application image.
