@@ -197,8 +197,7 @@ The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, k
 
 The validation above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. Review any proposed plan and obtain explicit authorization before applying infrastructure changes.
 
-<details>
-<summary><strong>AWS console evidence (3 screenshots)</strong></summary>
+### AWS console evidence (3 screenshots)
 
 #### AWS Billing Dashboard
 
@@ -218,7 +217,6 @@ The validation above did not run `terraform apply`, repeat imports, or modify Te
 
 *Historical EC2 inventory captured on November 30, 2026, showing three running instances at that time. The project architecture uses the CI and application hosts; the additional t3.micro instance is outside the project's two-host Terraform scope. All three instances were stopped on December 2, 2026, after the evidence was captured.*
 
-</details>
 
 ---
 
