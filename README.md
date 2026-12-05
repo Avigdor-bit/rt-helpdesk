@@ -161,276 +161,6 @@ pytest -v
 
 ---
 
-### AWS Systems Manager (SSM) — Jenkins Host Connection and Troubleshooting
-
-This section records the troubleshooting performed on **5 December 2026** to establish an AWS Systems Manager Session Manager connection to the Jenkins CI host.
-
-**Target instance:** `i-0ef99f2fa26d89c61`  
-**EC2 name:** `rt-helpdesk-ci-host`  
-**AWS region:** `il-central-1`  
-**Operating system:** Ubuntu 24.04  
-**SSM Agent version verified:** `3.3.4793.0`  
-**AWS CLI profile used from Windows:** `rt-helpdesk-powershell`
-
-#### 1. Start and identify the Jenkins EC2 instance
-
-The Jenkins host was initially found in the **stopped** state. The instance was started and its EC2 status and private address were checked. The running host was confirmed as `10.0.1.27`.
-
-The instance was then checked in Systems Manager. The first SSM inventory/status check did not return a managed-instance result, so the EC2-to-SSM registration and IAM permissions were investigated rather than treating SSH or Jenkins availability as proof that SSM was ready.
-
-#### 2. Correct the EC2 instance IAM association
-
-The investigation identified that the Jenkins EC2 instance did not have the required IAM instance profile association for Systems Manager. The existing EC2 instance profile was attached to the instance. The role's attached policies were inspected, including:
-
-- `AmazonSSMManagedInstanceCore`
-
-After the IAM association was corrected, the instance registered with Systems Manager. The managed-node status was verified as **Online**. The host reported Ubuntu 24.04 and SSM Agent version `3.3.4793.0`.
-
-> The IAM correction was an instance-profile association change. This record does not claim that a new IAM role or policy was created, or that security-group inbound rules were opened for Session Manager.
-
-#### 3. Verify the Windows client environment
-
-The client was Windows 11 Pro using **Git Bash (MINGW64/MSYS)**. The AWS CLI v2 executable was present at:
-
-```text
-/c/Users/User/AppData/Local/Programs/Amazon/AWSCLIV2/aws
-```
-
-The AWS CLI profile used for the connection was `rt-helpdesk-powershell`, with the target region explicitly supplied as `il-central-1`.
-
-The AWS-side managed-node status was Online, but the first local connection attempt could not launch the Session Manager plugin because the plugin was not installed or discoverable by the shell. This was a client-side dependency issue, separate from the EC2 IAM/SSM registration issue.
-
-#### 4. Install and expose the Session Manager plugin
-
-The official 64-bit Windows Session Manager plugin installer, `SessionManagerPluginSetup.exe`, was installed.
-
-The executable was verified at:
-
-```text
-C:\Program Files\Amazon\SessionManagerPlugin\bin\session-manager-plugin.exe
-```
-
-In Git Bash, the executable was confirmed with:
-
-```bash
-ls -l "/c/Program Files/Amazon/SessionManagerPlugin/bin/session-manager-plugin.exe"
-```
-
-The plugin directory was then added to the current Git Bash session's `PATH`:
-
-```bash
-export PATH="$PATH:/c/Program Files/Amazon/SessionManagerPlugin/bin"
-```
-
-The Windows executable lookup was used to verify that the plugin could now be found:
-
-```bash
-where.exe session-manager-plugin
-```
-
-Verified result:
-
-```text
-C:\Program Files\Amazon\SessionManagerPlugin\bin\session-manager-plugin.exe
-```
-
-The `export PATH` command applies to the current Git Bash session. If a new shell does not find the plugin, add the same directory to that session's PATH again or configure it in the shell startup environment.
-
-#### 5. Establish and verify the SSM session
-
-With the EC2 instance reporting **Online** in Systems Manager and the local plugin discoverable, the following command succeeded from Git Bash:
-
-```bash
-aws ssm start-session \
-  --target i-0ef99f2fa26d89c61 \
-  --region il-central-1 \
-  --profile rt-helpdesk-powershell
-```
-
-The successful response was:
-
-```text
-Starting session with SessionId: Admin-c23ytb6kirjixqdy9bp82r5yvu
-$
-```
-
-The returned shell prompt confirmed that the interactive Session Manager connection was established successfully.
-
-#### Troubleshooting summary
-
-| Symptom | Finding | Resolution / verification |
-|---|---|---|
-| Jenkins EC2 host unavailable to connect | Instance was stopped | Started the EC2 instance; confirmed running host and private IP `10.0.1.27` |
-| Instance missing from initial SSM status result | Required IAM instance profile was not associated | Attached the existing instance profile; verified SSM managed-node status **Online** |
-| AWS-side SSM status Online, but local `start-session` could not launch plugin | Windows Session Manager plugin missing or not discoverable in Git Bash PATH | Installed official Windows plugin and added its `bin` directory to PATH |
-| Need to confirm local plugin resolution | Shell could not initially locate `session-manager-plugin` | `where.exe session-manager-plugin` returned the installed executable |
-| End-to-end connection | SSM agent and client plugin both available | `aws ssm start-session` returned a SessionId and interactive `
-# 🎫 RT Helpdesk — DevOps Final Project
-
-> A Flask + PostgreSQL helpdesk application delivered through a DevOps lifecycle: AWS infrastructure as code, container packaging, a single-node kind Kubernetes cluster, Jenkins CI/CD to Amazon ECR, Prometheus/Grafana monitoring, persistent storage, and S3-backed backup and recovery.
-
----
-
-## 📖 Overview
-
-This repository contains the implementation of the RT Helpdesk DevOps final project for Real Time College. It uses a supplied Flask ticketing application backed by PostgreSQL. The project focuses on deploying, operating, testing and monitoring the application through DevOps tools and workflows; application business logic was not the focus of the work.
-
-The application was deployed to a single-node [kind](https://kind.sigs.k8s.io/) Kubernetes cluster on an AWS EC2 application host. A separate AWS EC2 CI host runs Jenkins with a controller and a separate build agent. The pipeline checks out source code, runs tests, builds and publishes container images to Amazon ECR, and deploys approved releases to the application cluster over SSH.
-
-The implementation follows the six-milestone course architecture. Claims about completed work are supported by recorded validation evidence, with known limitations identified separately.
-
-| Milestone | Status | Summary |
-|---|---|---|
-| 🟢 M1 — Application and source control | Implemented | Supplied Flask/PostgreSQL application, API and health endpoints, tests, and Git-based source control |
-| 🟢 M2 — AWS infrastructure and Terraform | Implemented and validated | Two EC2 hosts, VPC networking, security groups, IAM, encrypted and versioned S3 remote state with native lockfile support, backup storage, and a configured monthly cost budget with SNS/SMS notifications; fresh Terraform plan returned no changes |
-| 🟢 M3 — Containerization and Kubernetes | Implemented | Containerized application, kind cluster, application and PostgreSQL workloads, PVC, initialization job and service |
-| 🟢 M4 — Jenkins CI/CD and Amazon ECR | Implemented | Checkout, tests, image build and publication, release approval, SSH deployment, rollout and smoke checks |
-| 🟢 M5 — Monitoring, backup and recovery | Implemented and validated | Prometheus and Grafana monitoring, database availability alert with documented firing and recovery, PostgreSQL persistence verification, and successful S3 backup restoration into a separate database |
-| 🟢 M6 — Documentation and submission | Documentation prepared | README, API and packaging documentation, validation records and supporting evidence |
-
----
-
-## 🏗️ Architecture
-
-**AWS region:** `il-central-1`
-
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│ AWS VPC / Networking / Security Groups / IAM Instance Profiles       │
-│                                                                      │
-│  ┌──────────────────────────────┐      ┌───────────────────────────┐ │
-│  │ CI host — t3.medium          │      │ App host — t3.large       │ │
-│  │                              │      │                           │ │
-│  │ Jenkins controller           │      │ Single-node kind cluster  │ │
-│  │ Separate build agent         │      │                           │ │
-│  │  - source checkout           │      │ helpdesk namespace        │ │
-│  │  - automated tests           │      │  - Flask API              │ │
-│  │  - container image build     │      │  - PostgreSQL             │ │
-│  │  - ECR publication           │      │  - PersistentVolumeClaim  │ │
-│  │  - release approval          │      │  - database init job      │ │
-│  │  - SSH deployment            │      │  - internal API service   │ │
-│  │  - rollout and smoke checks  │      │                           │ │
-│  │                              │      │ monitoring namespace      │ │
-│  │                              │      │  - Prometheus             │ │
-│  │                              │      │  - Grafana                │ │
-│  └──────────────┬───────────────┘      └─────────────┬─────────────┘ │
-│                 │                                    │               │
-│                 │ image push/pull                    │ backup/restore│
-│                 ▼                                    ▼               │
-│        ┌─────────────────┐                  ┌─────────────────────┐  │
-│        │ Amazon ECR      │                  │ Amazon S3           │  │
-│        │ Container image │                  │ Terraform state     │  │
-│        │ registry        │                  │ PostgreSQL backups  │  │
-│        └─────────────────┘                  └─────────────────────┘  │
-└──────────────────────────────────────────────────────────────────────┘
-```
-
-### Components
-
-| Component | Host / Namespace | Details |
-|---|---|---|
-| Jenkins controller | CI host (`t3.medium`) | Coordinates CI/CD pipeline execution |
-| Jenkins build agent | CI host (`t3.medium`) | Separate agent process used for build work |
-| kind cluster | App host (`t3.large`) | Single-node Kubernetes environment |
-| Flask application | `helpdesk` namespace | Non-root UID/GID `10001`, read-only root filesystem configuration and Gunicorn |
-| PostgreSQL | `helpdesk` namespace | PersistentVolumeClaim-backed database |
-| Database initialization | `helpdesk` namespace | Schema initialization job |
-| Prometheus | `monitoring` namespace | Scrapes application metrics at a 15-second interval |
-| Grafana | `monitoring` namespace | RT Helpdesk dashboard; latest inspected AWS deployment used Grafana 13.3.0 |
-| Amazon ECR | AWS | Container image registry |
-| Amazon S3 | AWS | Encrypted Terraform remote state and PostgreSQL backup storage |
-
----
-
-## ✅ Prerequisites
-
-To reproduce the project, the following are required:
-
-- An AWS account with permissions for EC2, VPC, IAM, ECR and S3.
-- AWS CLI configured for region `il-central-1`.
-- Terraform compatible with the configuration's version constraints.
-- Docker installed locally or on the appropriate build host.
-- `kubectl` and `kind` installed where Kubernetes administration is performed.
-- An SSH key pair and approved network access to the EC2 hosts.
-- A GitHub account and access to the project repository.
-
-The deployed AWS environment uses existing infrastructure and remote Terraform state. The commands below are an implementation guide, not authorization to apply infrastructure changes to an existing account.
-
----
-
----
-
-## 📂 Repository Structure
-
-```text
-rt-helpdesk/
-├── README.md
-├── app/                        Flask application source
-├── tests/                      28 unit/API tests + 8 PostgreSQL integration tests
-├── Dockerfile                  Hardened application image
-├── compose.yaml                Local development stack
-├── k8s/
-│   ├── namespace.yaml
-│   ├── deployment.yaml         Flask application
-│   ├── postgres-deployment.yaml
-│   ├── pvc.yaml
-│   ├── init-db.yaml            DB initialization job
-│   └── service.yaml
-├── monitoring/
-│   ├── prometheus/
-│   └── grafana/
-├── infrastructure/             VPC, EC2, IAM, S3 backend (26 tracked resources)
-├── jenkins/
-│   ├── Jenkinsfile
-│   └── release.sh
-├── docs/
-│   ├── API.md
-│   ├── CONTAINER_PACKAGING.md
-│   ├── Final_Project_Brief.docx
-│   ├── SOURCES.md
-│   └── VALIDATION.md
-├── evidence/
-│   ├── ci/README.md
-│   ├── image-uid.txt
-│   └── local/
-│       ├── kubernetes-troubleshooting.txt
-│       ├── linux-resource-diagnosis.txt
-│       └── s3-restore-verification.txt
-├── reference/README.md
-└── traffic.py                  Smoke-test traffic generator
-```
-
----
-
-## 🛠️ Step-by-Step Build Guide
-
-The steps below mirror the six milestones. Commands are representative of the implementation and should be adapted to your environment.
-
-### Step 1 — Validate the Supplied Application and Establish Source Control (Milestone 1)
-
-The project starts with a supplied Flask ticket-management application backed by PostgreSQL. Application business-logic and frontend development were not required.
-
-1. Review the supplied application structure, API endpoints, health and version endpoints, and environment-variable configuration.
-2. Verify the supplied database initialization and seed workflow.
-3. Run the application and API test suite, including the database integration tests.
-4. Check the application packaging and runtime behavior without introducing unrelated application features.
-5. Establish Git source control and publish the project repository to GitHub.
-
-The recorded combined test result is **36 passed**: 28 application, unit and API tests, and 8 PostgreSQL integration tests. The integration tests used the embedded PGlite PostgreSQL engine and the psycopg client, as documented in `docs/VALIDATION.md`.
-
-Run the tests with:
-
-```bash
-pytest -v
-
-```
-
----
-
- prompt |
-
-**Outcome:** Session Manager access to the Jenkins EC2 host was successfully established on 5 December 2026. This provides an administrative connection path through AWS Systems Manager and does not depend on opening an inbound SSH port for the SSM session. No claim is made here that SSH access was removed or that the PATH change was made permanent.
-
 ---
 
 ### Step 2 — Provision AWS Infrastructure (Milestone 2)
@@ -448,7 +178,7 @@ The Terraform-managed infrastructure includes:
 
 - A VPC, public subnet, internet gateway, route table and route association.
 - Separate security groups for the CI and application hosts.
-- IAM roles and policies, with an instance profile for the application host.
+- IAM roles, policies and EC2 instance profiles.
 - The two EC2 instances.
 - An encrypted, versioned S3 Terraform state bucket with native S3 lockfile support.
 - S3 backup storage for PostgreSQL backups.
@@ -491,6 +221,113 @@ The validation above did not run `terraform apply`, repeat imports, or modify Te
 
 
 ---
+
+---
+
+### AWS Systems Manager (SSM) — Jenkins Host Connection and Troubleshooting
+
+This section documents the administrative connection troubleshooting completed on **5 December 2026** for the Jenkins CI host. It records the verified working path from a Windows 11 Pro workstation using Git Bash.
+
+**Target instance:** `i-0ef99f2fa26d89c61`  
+**EC2 name:** `rt-helpdesk-ci-host`  
+**AWS region:** `il-central-1`  
+**Operating system:** Ubuntu 24.04  
+**SSM Agent version verified:** `3.3.4793.0`  
+**AWS CLI profile:** `rt-helpdesk-powershell`
+
+#### 1. Start and identify the Jenkins EC2 instance
+
+The Jenkins EC2 instance was initially stopped. It was started, and its state and private address were checked. The host's private IP was confirmed as `10.0.1.27`.
+
+The initial Systems Manager check did not return the instance as a managed node. The EC2 instance-profile association and Systems Manager registration were therefore investigated separately from Jenkins service availability.
+
+#### 2. Correct the EC2 instance-profile association
+
+The EC2 host did not have the required instance profile associated with it. The existing instance profile was attached to the Jenkins instance. The attached role policies were inspected, including `AmazonSSMManagedInstanceCore`.
+
+After the association was corrected, the instance registered with Systems Manager and its managed-node status was verified as **Online**. The host reported Ubuntu 24.04 and SSM Agent version `3.3.4793.0`.
+
+This correction associated the existing instance profile; it did not require creating a new IAM role or policy. No inbound security-group rule was opened for Session Manager.
+
+#### 3. Verify the Windows client environment
+
+The client workstation was Windows 11 Pro, using **Git Bash (MINGW64/MSYS)**. The AWS CLI v2 executable was available at:
+
+```text
+/c/Users/User/AppData/Local/Programs/Amazon/AWSCLIV2/aws
+```
+
+The AWS CLI profile used for the connection was `rt-helpdesk-powershell`. The region was explicitly supplied as `il-central-1` in the session command.
+
+The managed node was Online in AWS, but the local connection attempt could not launch the Session Manager plugin. This was a Windows client dependency/PATH issue, separate from the EC2 instance-profile and SSM registration issue.
+
+#### 4. Install and expose the Session Manager plugin
+
+The official 64-bit Windows Session Manager plugin installer, `SessionManagerPluginSetup.exe`, was installed.
+
+The executable was verified at:
+
+```text
+C:\Program Files\Amazon\SessionManagerPlugin\bin\session-manager-plugin.exe
+```
+
+In Git Bash, the executable was checked with:
+
+```bash
+ls -l "/c/Program Files/Amazon/SessionManagerPlugin/bin/session-manager-plugin.exe"
+```
+
+The plugin directory was added to the current Git Bash session's `PATH`:
+
+```bash
+export PATH="$PATH:/c/Program Files/Amazon/SessionManagerPlugin/bin"
+```
+
+The Windows executable lookup then confirmed that the plugin could be found:
+
+```bash
+where.exe session-manager-plugin
+```
+
+Verified result:
+
+```text
+C:\Program Files\Amazon\SessionManagerPlugin\bin\session-manager-plugin.exe
+```
+
+The `export PATH` command applies to the current Git Bash session. If a new shell cannot find the plugin, add the same directory to that session's PATH or configure it in the shell startup environment.
+
+#### 5. Establish and verify the SSM session
+
+With the EC2 instance reporting **Online** in Systems Manager and the local plugin discoverable, this command succeeded from Git Bash:
+
+```bash
+aws ssm start-session \
+  --target i-0ef99f2fa26d89c61 \
+  --region il-central-1 \
+  --profile rt-helpdesk-powershell
+```
+
+Successful response:
+
+```text
+Starting session with SessionId: Admin-c23ytb6kirjixqdy9bp82r5yvu
+$
+```
+
+The returned shell prompt confirmed that the interactive Session Manager session was established.
+
+#### Troubleshooting summary
+
+| Symptom | Cause identified | Resolution / verification |
+|---|---|---|
+| Jenkins EC2 host unavailable | Instance was stopped | Started the instance; confirmed private IP `10.0.1.27` |
+| Instance absent from initial SSM managed-node result | Required EC2 instance profile was not associated | Attached the existing profile; verified managed-node status **Online** |
+| SSM node Online, but local `start-session` could not launch the plugin | Windows Session Manager plugin was missing or not discoverable in Git Bash PATH | Installed the official plugin and added its `bin` directory to PATH |
+| Plugin executable not found by the shell | Plugin directory was not in the current shell PATH | `where.exe session-manager-plugin` returned the installed executable |
+| End-to-end connection | Instance registration and local plugin were both ready | `aws ssm start-session` returned a SessionId and interactive shell prompt |
+
+**Outcome:** Session Manager access to the Jenkins EC2 host was successfully established on 5 December 2026. This provides an administrative access path without opening an inbound SSH port for the SSM session. The Jenkins CI/CD deployment stage continues to use its separately documented SSH deployment path; this SSM procedure does not change that pipeline behavior.
 
 ### Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
 
