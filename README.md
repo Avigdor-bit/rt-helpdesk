@@ -465,20 +465,43 @@ The App CI run and Terraform validation run are separate GitHub Actions workflow
 
 ---
 
-## 🚧 Known Limitations
+## ✅ Verified Capabilities and Remaining Limitations
 
-The following are not established as completed capabilities by the submitted evidence:
+The project demonstrates the core DevOps workflows required by its course architecture. The distinctions below separate capabilities supported by recorded evidence from capabilities that remain outside the demonstrated implementation.
 
-1. ↩️ Jenkins-triggered or AWS-environment rollback
-2. 📣 External alert notification delivery
-3. 🧱 High availability across multiple replicas or nodes
-4. 🌍 Multi-region disaster recovery
-5. 🧩 A fully reconciled and revalidated Terraform adoption configuration
-6. 📦 Complete acceptance evidence for every Docker and Compose packaging test
-7. 🔐 A complete external HTTPS and DNS production-access arrangement
-8. 📜 A formal production SLO or commercial support arrangement
+### Verified capabilities and qualifications
 
-> ℹ️ These limitations do not invalidate the demonstrated course workflows — they define the boundary of what has actually been proven.
+1. **↩️ Release and rollback**
+   - The Jenkins pipeline successfully builds, publishes and deploys application releases to the AWS-hosted kind cluster.
+   - The rollback script was exercised successfully on a disposable local kind cluster.
+   - A Jenkins-triggered rollback or rollback of a failed release in the AWS environment has not been demonstrated. The local rollback test should not be presented as AWS rollback evidence.
+
+2. **📣 Monitoring and notifications**
+   - Prometheus metrics and Grafana dashboards were verified, and the database-availability alert was observed firing during a test outage and clearing after recovery.
+   - AWS billing-budget notifications were configured through SNS, and the SMS subscription was confirmed. This is separate from Prometheus/Grafana alert delivery.
+   - External delivery of Prometheus/Grafana alerts to email, Slack, PagerDuty or another external receiver has not been demonstrated.
+
+3. **🧩 Terraform validation and adoption**
+   - Terraform formatting and validation checks passed.
+   - A fresh read-only plan refreshed the 26 resource addresses represented in the current state and returned: `No changes. Your infrastructure matches the configuration.`
+   - This verifies consistency for the resources tracked by that state and the attributes managed by the configuration. It does not establish that every AWS account resource is adopted into Terraform or prove a complete destroy-and-recreate lifecycle.
+
+4. **📦 Containerization and testing**
+   - The application container and Docker Compose workflow were exercised locally, and the recorded test suite completed with 36 passing tests.
+   - The container-hardening and application validation evidence is documented in the repository.
+   - The evidence does not establish that every Docker and Compose packaging acceptance criterion was separately tested and recorded; see `docs/CONTAINER_PACKAGING.md` for the documented scope and gaps.
+
+### Remaining architectural and operational limitations
+
+1. **🧱 High availability:** The deployed Kubernetes environment is a single-node kind cluster, with a single API replica and a single PostgreSQL workload. Multi-replica or multi-node high availability has not been implemented or demonstrated.
+
+2. **🌍 Multi-region disaster recovery:** PostgreSQL backup to S3 and restoration into a separate database were verified. A second-region recovery environment, cross-region failover, and a complete multi-region disaster-recovery exercise have not been demonstrated.
+
+3. **🔐 External production access:** The application and monitoring services are exposed internally within the cluster. A complete external DNS, HTTPS/TLS and public production-access arrangement is not part of the demonstrated architecture.
+
+4. **📜 Production service commitments:** Formal production SLOs, an operational support model and commercial support arrangements are outside the scope of this course project.
+
+> ℹ️ These qualifications distinguish what was demonstrated from what was not. They do not negate the verified delivery, deployment, monitoring, persistence, backup and recovery workflows within the approved project scope.
 
 ---
 
