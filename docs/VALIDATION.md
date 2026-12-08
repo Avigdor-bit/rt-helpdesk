@@ -27,7 +27,7 @@ The following checks were completed against the deployed AWS environment after t
 | Area | Live result |
 |---|---|
 | AWS environment | Account `391924456595`, region `il-central-1`; separate CI and application EC2 hosts verified |
-| Terraform (25 November snapshot) | Refreshed plan completed with no proposed changes at that time; no apply was performed. Subsequent uncommitted adoption/import edits in the active root have not been applied or independently revalidated; declarations alone do not prove imported state. |
+| Terraform (25–30 November 2026) | The 25 November refreshed plan completed with no proposed changes; no apply was performed. On 30 November, the active Terraform configuration passed `terraform validate`, and a refreshed plan returned exit code 0 with no proposed changes across 26 state resources. The configuration contains 23 resource declarations with corresponding import mappings; all 23 destinations were already represented in Terraform state with matching resource IDs. The remaining three resources are the two EC2 instances and the EC2 key pair. No imports were repeated, and no Terraform apply or state modification was performed. |
 | Application platform | Helpdesk application and PostgreSQL running in the `helpdesk` namespace on the application host single-node kind cluster |
 | Jenkins release | Trusted `main` revision checked out; 36 tests passed; runtime image published to ECR and immutable digest recorded; approved deployment rollout and smoke checks passed |
 | Jenkins rollback evidence | No specific Jenkins rollback build or console evidence was independently identified in the reviewed builds #1–#8; a separate local rollback-script demonstration is documented below |

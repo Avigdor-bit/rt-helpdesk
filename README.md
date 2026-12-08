@@ -165,6 +165,8 @@ pytest -v
 
 The AWS infrastructure is managed with Terraform in the `infrastructure/` directory, using the existing remote state in S3.
 
+**Terraform adoption approach:** The AWS network and supporting resources existed before they were brought under Terraform management. The project uses an adoption-based workflow: `adopted-resources.tf` declares the existing VPC, subnet, internet gateway, route table, security groups, and related resources as Terraform-managed resources, while `imports.tf` maps their existing AWS IDs to the corresponding Terraform resource addresses. The active `infrastructure/data.tf` contains no VPC, subnet, or security-group data-source lookups. During the 30 November 2026 validation, all 23 import destinations were already represented in Terraform state with matching resource IDs; no imports were repeated and no infrastructure changes were made.
+
 The project architecture uses two EC2 hosts:
 
 | Host | Instance type | Purpose |
