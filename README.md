@@ -421,7 +421,7 @@ Validation evidence is maintained under `evidence/`, including the recorded test
 
 The original full GitHub `main` submission was published at commit `99523d9` (`99523d9615e45b1b52c5ab5c65c4cc413c1533eb`). The earlier `b87cc55` commit is part of the project's history, not the submission baseline.
 
-The original full submission commit contains the application and project evidence baseline. The README previously identified `9bd16a6` as the application release deployed to Kubernetes. The repository currently does not include Jenkins build #7 console output or its archived `release-image.txt`, so that deployment claim and the associated deployed-image digest are recorded as reported but are not independently verified by the committed evidence.
+The original full submission commit contains the application and project evidence baseline. Jenkins build #7 evidence was subsequently recovered from the local Jenkins home. The build checked out commit `d8fcbb5f0ca7af42a22a148c47cbd2f25d4dce3c` (`docs: document infrastructure and AWS cost verification`), built and pushed an image to ECR, and archived its digest. The pipeline then reached the manual deployment-approval prompt but timed out before approval; the build result was `ABORTED`. Therefore, build #7 does not prove that commit `9bd16a6` or the image digest previously recorded as `sha256:6c00377...` was deployed. The recovered console log and archived `release-image.txt` are local Jenkins evidence and are not committed in this repository.
 
 ---
 
@@ -451,8 +451,8 @@ The original full submission commit contains the application and project evidenc
 | 🧪 Application and database tests | 36 passed: 28 application, unit and API tests; 8 PostgreSQL integration tests | `evidence/local/pytest.txt`; test details in `docs/VALIDATION.md` |
 | 🔄 Application CI | Successful App CI run `46477802161` for the final submission commit | GitHub Actions; App CI workflow |
 | 🏗️ Terraform validation | `terraform fmt -check -recursive`, `terraform validate` and `terraform plan` passed; plan reported no changes | Active Terraform root: `infrastructure/` |
-| 🚀 Jenkins release and deployment | README records Jenkins build #7 as deploying application commit `9bd16a6`, with rollout and application-version checks; the build log and archive are not present in this repository, so the claim is **not independently verified here** | Jenkins build #7 console output and archived `release-image.txt` have not been committed |
-| 📦 Reported deployed image identity | Digest `sha256:6c00377ad683fb956eb8f45a353c15cb1fa42adb128f70a3307558e43213cce0` is recorded in the project notes, but the referenced Jenkins archive and runtime image evidence are not included here; deployment identity remains **unverified in the repository** | Referenced Jenkins build #7 archive and runtime image/imageID evidence are not committed |
+| 🚀 Jenkins build #7 | Checked out commit `d8fcbb5f0ca7af42a22a148c47cbd2f25d4dce3c`; successfully pushed an image to ECR; reached the manual deployment prompt, then timed out and finished `ABORTED`. No deployment or Kubernetes rollout was performed by this build. | Recovered local Jenkins console log and `archive/release-image.txt`; not committed to this repository |
+| 📦 Image published by Jenkins build #7 | `sha256:6a70582f6b585bc7741b16438f0dbb0acb79823533942751162579902c92db78`; the archived release record matches the digest in the console log. This proves ECR publication, not deployment. The previously noted `sha256:6c00377...` digest is not the image published by build #7. | Recovered local Jenkins `archive/release-image.txt` and build #7 console log; not committed |
 | 📤 Historical ECR image publication | Tag `94f3548` and digest verified in ECR; this is separate from the deployed image above | `evidence/ecr/README.md`; `evidence/ecr-digest.txt` |
 | 🐧 Container runtime identity | Runtime UID/GID `10001` | `evidence/image-uid.txt` |
 | 💾 PostgreSQL PVC persistence | Data retained after pod replacement | `docs/VALIDATION.md` |
@@ -462,7 +462,7 @@ The original full submission commit contains the application and project evidenc
 | 🛠️ Kubernetes troubleshooting | Troubleshooting evidence and command results | `evidence/local/kubernetes-troubleshooting.txt` |
 | 🐧 Linux resource diagnosis | Resource diagnosis evidence and command results | `evidence/local/linux-resource-diagnosis.txt` |
 
-The App CI run and Terraform validation run are separate GitHub Actions workflows. Neither workflow, by itself, proves an AWS infrastructure deployment. The Jenkinsfile defines the intended release pipeline, but its contents do not prove that build #7 ran successfully. The committed GitHub Actions CI evidence is separate from Jenkins deployment evidence.
+The App CI run and Terraform validation run are separate GitHub Actions workflows. Neither workflow, by itself, proves an AWS infrastructure deployment. The Jenkinsfile defines the intended release workflow; the recovered build #7 log proves that this run checked out the recorded commit and published an ECR image, but it ended before deployment approval and does not prove a Kubernetes rollout. The recovered Jenkins log and archive are not committed repository artifacts.
 
 ---
 
@@ -473,7 +473,7 @@ The project demonstrates the core DevOps workflows required by its course archit
 Verified capabilities and qualifications
 
 1. ↩️ Release and rollback
-   - The Jenkins pipeline successfully builds, publishes and deploys application releases to the AWS-hosted kind cluster.
+   - Jenkins build #7 successfully built and published an application image to ECR, but its manual deployment approval timed out; that build did not deploy the image or verify a Kubernetes rollout.
    - The rollback script was exercised successfully on a disposable local kind cluster.
    - A Jenkins-triggered rollback or rollback of a failed release in the AWS environment has not been demonstrated. The local rollback test should not be presented as AWS rollback evidence.
 
@@ -515,13 +515,13 @@ The original full project submission was published on GitHub `main` at commit `9
 | GitHub repository | `Avigdor-bit/rt-helpdesk` |
 | Original full submission commit | `99523d9` |
 | Earlier baseline | `a9649c5` remains an ancestor of the project history |
-| Deployed application commit | `9bd16a6` |
-| Jenkins deployment | Build #7 — successful |
-| Running image digest | `sha256:6c00377ad683fb956eb8f45a353c15cb1fa42adb128f70a3307558e43213cce0` |
+| Jenkins build #7 source commit | `d8fcbb5f0ca7af42a22a148c47cbd2f25d4dce3c` |
+| Jenkins build #7 result | ECR image publication succeeded; deployment approval timed out; build `ABORTED` |
+| Jenkins build #7 published image digest | `sha256:6a70582f6b585bc7741b16438f0dbb0acb79823533942751162579902c92db78` |
 | Final App CI | Run `46477802161` — passed |
 | Terraform plan | No changes |
 
-The original submission commit contains the application and deployment baseline; subsequent documentation updates do not represent a new application release. The deployed application version is identified separately above.
+The original submission commit contains the application and project baseline; subsequent documentation updates do not represent a new application release. The Jenkins build #7 image identity shown above is the image published to ECR by that run, not a verified running or deployed image.
 
 Repository: https://github.com/Avigdor-bit/rt-helpdesk
 
