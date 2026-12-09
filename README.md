@@ -421,7 +421,7 @@ Validation evidence is maintained under `evidence/`, including the recorded test
 
 The original full GitHub `main` submission was published at commit `99523d9` (`99523d9615e45b1b52c5ab5c65c4cc413c1533eb`). The earlier `b87cc55` commit is part of the project's history, not the submission baseline.
 
-The original full submission commit contains the application and project evidence baseline. The application release deployed to Kubernetes remains commit `9bd16a6`, as verified by the successful Jenkins deployment and the running image digest recorded below.
+The original full submission commit contains the application and project evidence baseline. The README previously identified `9bd16a6` as the application release deployed to Kubernetes. The repository currently does not include Jenkins build #7 console output or its archived `release-image.txt`, so that deployment claim and the associated deployed-image digest are recorded as reported but are not independently verified by the committed evidence.
 
 ---
 
@@ -451,8 +451,8 @@ The original full submission commit contains the application and project evidenc
 | 🧪 Application and database tests | 36 passed: 28 application, unit and API tests; 8 PostgreSQL integration tests | `evidence/local/pytest.txt`; test details in `docs/VALIDATION.md` |
 | 🔄 Application CI | Successful App CI run `46477802161` for the final submission commit | GitHub Actions; App CI workflow |
 | 🏗️ Terraform validation | `terraform fmt -check -recursive`, `terraform validate` and `terraform plan` passed; plan reported no changes | Active Terraform root: `infrastructure/` |
-| 🚀 Jenkins release and deployment | Jenkins build #7 successfully deployed application commit `9bd16a6`; Kubernetes rollout and application version were verified | Jenkins build #7 logs and archived release image record |
-| 📦 Deployed image identity | Running Kubernetes image matched ECR digest `sha256:6c00377ad683fb956eb8f45a353c15cb1fa42adb128f70a3307558e43213cce0` | Jenkins build #7 archive, Kubernetes image/imageID and ECR image lookup |
+| 🚀 Jenkins release and deployment | README records Jenkins build #7 as deploying application commit `9bd16a6`, with rollout and application-version checks; the build log and archive are not present in this repository, so the claim is **not independently verified here** | Jenkins build #7 console output and archived `release-image.txt` have not been committed |
+| 📦 Reported deployed image identity | Digest `sha256:6c00377ad683fb956eb8f45a353c15cb1fa42adb128f70a3307558e43213cce0` is recorded in the project notes, but the referenced Jenkins archive and runtime image evidence are not included here; deployment identity remains **unverified in the repository** | Referenced Jenkins build #7 archive and runtime image/imageID evidence are not committed |
 | 📤 Historical ECR image publication | Tag `94f3548` and digest verified in ECR; this is separate from the deployed image above | `evidence/ecr/README.md`; `evidence/ecr-digest.txt` |
 | 🐧 Container runtime identity | Runtime UID/GID `10001` | `evidence/image-uid.txt` |
 | 💾 PostgreSQL PVC persistence | Data retained after pod replacement | `docs/VALIDATION.md` |
@@ -462,7 +462,7 @@ The original full submission commit contains the application and project evidenc
 | 🛠️ Kubernetes troubleshooting | Troubleshooting evidence and command results | `evidence/local/kubernetes-troubleshooting.txt` |
 | 🐧 Linux resource diagnosis | Resource diagnosis evidence and command results | `evidence/local/linux-resource-diagnosis.txt` |
 
-The App CI run and Terraform validation run are separate GitHub Actions workflows. Neither workflow, by itself, proves an AWS infrastructure deployment. The Jenkins and runtime evidence is documented separately above.
+The App CI run and Terraform validation run are separate GitHub Actions workflows. Neither workflow, by itself, proves an AWS infrastructure deployment. The Jenkinsfile defines the intended release pipeline, but its contents do not prove that build #7 ran successfully. The committed GitHub Actions CI evidence is separate from Jenkins deployment evidence.
 
 ---
 
