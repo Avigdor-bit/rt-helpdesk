@@ -674,3 +674,46 @@ aws budgets describe-notifications-for-budget \
   --budget-name RT-Helpdesk-Monthly-Cost \
   --region us-east-1 \
   --output json
+
+## 🧹 Infrastructure Teardown and Backup Preservation — 9 December 2026
+
+### Terraform validation, adoption, and post-destroy verification
+
+Terraform formatting and validation checks passed during the historical implementation.
+
+On **30 November 2026**, a fresh read-only Terraform plan refreshed the 26 resource addresses represented in state and returned:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
+This verified consistency for the resources tracked by that historical state and the attributes managed by the configuration. It did not establish that every AWS account resource was adopted into Terraform or prove a complete destroy-and-recreate lifecycle.
+
+On **9 December 2026**, the explicitly approved Terraform destroy operation completed successfully. The Terraform output confirmed:
+
+```text
+Apply complete! Resources: 0 added, 0 changed, 20 destroyed.
+```
+
+Immediately afterwards, the post-destroy state was checked:
+
+```bash
+terraform -chdir=infrastructure state list
+```
+
+The command returned no resource addresses, confirming that the Terraform state was **empty after the destroy operation**.
+
+The current local Terraform configuration was subsequently checked using:
+
+```bash
+terraform -chdir=infrastructure validate
+```
+
+Validation passed:
+
+```text
+Success! The configuration is valid.
+```
+
+**Scope clarification:** No new Terraform plan was run after the destroy operation. The successful local validation confirms configuration validity, not the existence, deployment, or readiness of AWS infrastructure. The destroy operation targeted Terraform-managed resources; this record does not claim that unrelated AWS account resources were removed.
+
