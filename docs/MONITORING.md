@@ -2,7 +2,7 @@
 
 ## Environment
 
-Prometheus and Grafana are deployed in the `helpdesk` Kubernetes environment on the application EC2 host. This is a single-node kind course-project deployment, not a high-availability monitoring service.
+Prometheus and Grafana are deployed in the `monitoring` Kubernetes namespace on the application EC2 host. Prometheus discovers the Helpdesk API in the separate `helpdesk` namespace. This is a single-node kind course-project deployment, not a high-availability monitoring service.
 
 ## Prometheus
 
