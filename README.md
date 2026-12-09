@@ -16,7 +16,7 @@ The implementation follows the six-milestone course architecture. Claims about c
 | Milestone | Status | Summary |
 |---|---|---|
 | 🟢 M1 — Application and source control | Implemented | Supplied Flask/PostgreSQL application, API and health endpoints, tests, and Git-based source control |
-| 🟢 M2 — AWS infrastructure and Terraform | Implemented and validated | Terraform apply provisioned the infrastructure, and the approved Terraform destroy later removed 20 managed resources; two EC2 hosts, VPC networking, security groups, IAM, encrypted and versioned S3 remote state with native lockfile support, backup storage, and a configured monthly cost budget with SNS/SMS notifications. A fresh historical Terraform plan returned no changes. |
+| 🟢 M2 — AWS infrastructure and Terraform | Implemented and validated | Terraform apply provisioned the infrastructure, and the approved Terraform destroy later removed 20 managed resources; two EC2 hosts, VPC networking, security groups, IAM, encrypted and versioned S3 remote state with native lockfile support, backup storage, and a configured monthly cost budget with SNS/SMS notifications. A fresh historical Terraform plan returned no changes. Evidence: [Terraform and AWS verification commands](#terraform-verification-commands) · [apply, destroy, and post-destroy verification](#terraform-teardown-evidence). |
 | 🟢 M3 — Containerization and Kubernetes | Implemented | Containerized application, kind cluster, application and PostgreSQL workloads, PVC, initialization job and service |
 | 🟢 M4 — Jenkins CI/CD and Amazon ECR | Implemented | Checkout, tests, image build and publication, release approval, SSH deployment, rollout and smoke checks |
 | 🟢 M5 — Monitoring, backup and recovery | Implemented and validated | Prometheus and Grafana monitoring, database availability alert with documented firing and recovery, PostgreSQL persistence verification, and successful S3 backup restoration into a separate database |
@@ -648,6 +648,8 @@ SNS topic:
 
 Verification scope: The budget thresholds and SNS subscriptions were confirmed to be configured. This check does not claim that a threshold-crossing notification was triggered or delivered.
 
+<a id="terraform-verification-commands"></a>
+
 Verification commands
 
 The following commands were used:
@@ -674,6 +676,8 @@ aws budgets describe-notifications-for-budget \
   --budget-name RT-Helpdesk-Monthly-Cost \
   --region us-east-1 \
   --output json
+
+<a id="terraform-teardown-evidence"></a>
 
 🧹 Infrastructure Teardown and Backup Preservation — 9 December 2026
 
