@@ -592,9 +592,9 @@ No Terraform apply was performed as part of this verification.
 
 ### AWS EC2 infrastructure
 
-The following project instances were confirmed running in AWS region `il-central-1`:
+The following two project instances were confirmed running in AWS region `il-central-1` during the documented live-environment verification. This table records their status at that time, not their current running state.
 
-| Instance | Instance type | State | Private IP |
+| Instance | Instance type | State at verification | Private IP |
 |---|---|---|---|
 | `rt-helpdesk-ci-host` | `t3.medium` | Running | `10.0.1.27` |
 | `rt-helpdesk-app-host` | `t3.large` | Running | `10.0.1.138` |

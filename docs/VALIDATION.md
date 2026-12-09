@@ -16,7 +16,7 @@ Prepared 8 November 2026. Revised to the individual 70-90 hour beginner baseline
 | Compose configuration | Docker Compose v2.40.3 config --quiet passed with test and monitoring profiles |
 | Kubernetes API schema checks | Revised baseline: kubeconform strict validation passed for 19 resources across app, Job, release RBAC and monitoring manifests |
 | Terraform formatting/HCL parsing | terraform fmt -check -recursive passed with Terraform 1.13.4 |
-| Terraform provider schema validation | Not completed. Provider initialization succeeded, but provider process startup/handshake failed in this runtime. Run terraform validate in the teaching environment before planning resources. |
+| Terraform provider schema validation | Historical package-preparation check: provider initialization succeeded, but provider process startup/handshake failed in that runtime. This was subsequently resolved: `terraform validate` passed on 30 November 2026, as recorded in the live AWS verification below. |
 | Shell, JavaScript, YAML and JSON | Shell/JavaScript syntax and YAML/JSON parsing passed |
 | Student Word brief | Rendered and all 6 pages visually reviewed |
 
@@ -60,7 +60,7 @@ PGlite runs PostgreSQL in an embedded environment. It is useful for SQL and appl
 
 No Docker daemon or AWS account was used. Docker image builds, the complete Compose stack, Kubernetes rollout/RBAC behavior, live Grafana provisioning, Jenkins execution, GitHub-hosted workflow execution, cloud IAM/networking, backups and disaster recovery were not tested end to end here. Browser automation could not launch because the browser binary was unavailable. The server-rendered HTML and JavaScript syntax were checked, but browser interactions need a lab check.
 
-Terraform provider lock files came from provider initialization. No AWS Plan or Apply was executed. Version/API schema checks are not a substitute for an actual lab deployment.
+Terraform provider lock files came from provider initialization. At this historical package-preparation stage, no AWS plan or apply was executed. Subsequent live AWS Terraform validation and planning are documented in the 25–30 November verification section above.
 
 ## Historical instructor smoke checklist before distribution
 
