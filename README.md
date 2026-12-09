@@ -16,7 +16,7 @@ The implementation follows the six-milestone course architecture. Claims about c
 | Milestone | Status | Summary |
 |---|---|---|
 | 🟢 M1 — Application and source control | Implemented | Supplied Flask/PostgreSQL application, API and health endpoints, tests, and Git-based source control |
-| 🟢 M2 — AWS infrastructure and Terraform | Implemented and validated | Terraform apply provisioned the infrastructure, and the approved Terraform destroy later removed 20 managed resources; two EC2 hosts, VPC networking, security groups, IAM, encrypted and versioned S3 remote state with native lockfile support, backup storage, and a configured monthly cost budget with SNS/SMS notifications. A fresh historical Terraform plan returned no changes. Evidence: [Terraform and AWS verification commands](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L697) · [apply, destroy, and post-destroy verification](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L697) |
+| 🟢 M2 — AWS infrastructure and Terraform | Implemented and validated | Terraform apply provisioned the infrastructure, and the approved Terraform destroy later removed 20 managed resources; two EC2 hosts, VPC networking, security groups, IAM, encrypted and versioned S3 remote state with native lockfile support, backup storage, and a configured monthly cost budget with SNS/SMS notifications. A fresh historical Terraform plan returned no changes. Evidence: [Terraform and AWS verification commands](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L702) · [apply, destroy, and post-destroy verification](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L702) |
 | 🟢 M3 — Containerization and Kubernetes | Implemented | Containerized application, kind cluster, application and PostgreSQL workloads, PVC, initialization job and service |
 | 🟢 M4 — Jenkins CI/CD and Amazon ECR | Implemented | Checkout, tests, image build and publication, release approval, SSH deployment, rollout and smoke checks |
 | 🟢 M5 — Monitoring, backup and recovery | Implemented and validated | Prometheus and Grafana monitoring, database availability alert with documented firing and recovery, PostgreSQL persistence verification, and successful S3 backup restoration into a separate database |
@@ -115,14 +115,19 @@ rt-helpdesk/
 ├── jenkins/
 │   ├── Jenkinsfile
 │   └── release.sh
+├── scripts/                    Local PostgreSQL backup/restore helpers
 ├── docs/
 │   ├── API.md
 │   ├── CONTAINER_PACKAGING.md
 │   ├── Final_Project_Brief.docx
+│   ├── Final_Project_Brief.md
+│   ├── MONITORING.md
 │   ├── SOURCES.md
 │   └── VALIDATION.md
 ├── evidence/
+│   ├── aws/                    AWS console screenshots
 │   ├── ci/README.md
+│   ├── ecr/                    ECR image evidence
 │   ├── image-uid.txt
 │   └── local/
 │       ├── kubernetes-troubleshooting.txt
@@ -195,7 +200,7 @@ Operational caution: These checks validate the resources represented in the curr
 
 The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, key `rt-helpdesk/infrastructure.tfstate`, region `il-central-1`, encryption, and native S3 lockfile support (`use_lockfile = true`).
 
-The validation above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. Review any proposed plan and obtain explicit authorization before applying infrastructure changes.
+The 30 November read-only validation described above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. This is distinct from the initial Terraform apply used to provision the project environment and the explicitly approved destroy operation documented in the teardown section. Review any future proposed plan and obtain explicit authorization before applying infrastructure changes.
 
 AWS console evidence (3 screenshots)
 
@@ -215,7 +220,7 @@ AWS EC2 Infrastructure
 
 ![AWS EC2 Instances](evidence/aws/aws-ec2-instances.png)
 
-*Historical EC2 inventory captured on November 30, 2026, showing three running instances at that time. The project architecture uses the CI and application hosts; the additional t3.micro instance is outside the project's two-host Terraform scope. All three instances were stopped on December 2, 2026, after the evidence was captured.*
+*Historical EC2 inventory captured on November 30, 2026, showing three running instances at that time. The project architecture uses the CI and application hosts; the additional t3.micro instance is outside the project's two-host Terraform scope. All three instances were stopped on December 2, 2026. The Jenkins host was subsequently started on December 5 for the documented SSM troubleshooting; this historical activity does not indicate that the hosts remained running.*
 
 
 ---
@@ -588,7 +593,7 @@ The plan refreshed the existing AWS resources and reported:
 
 > No changes. Your infrastructure matches the configuration.
 
-No Terraform apply was performed as part of this verification.
+No Terraform apply was performed as part of the 30 November read-only verification.
 
 AWS EC2 infrastructure
 
