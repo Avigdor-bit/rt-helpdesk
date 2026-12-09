@@ -1,11 +1,11 @@
 
-# 🎫 RT Helpdesk — DevOps Final Project
+🎫 RT Helpdesk — DevOps Final Project
 
 > A Flask + PostgreSQL helpdesk application delivered through a DevOps lifecycle: AWS infrastructure as code, container packaging, a single-node kind Kubernetes cluster, Jenkins CI/CD to Amazon ECR, Prometheus/Grafana monitoring, persistent storage, and S3-backed backup and recovery.
 
 ---
 
-## 📖 Overview
+📖 Overview
 
 This repository contains the implementation of the RT Helpdesk DevOps final project for Real Time College. It uses a supplied Flask ticketing application backed by PostgreSQL. The project focuses on deploying, operating, testing and monitoring the application through DevOps tools and workflows; application business logic was not the focus of the work.
 
@@ -24,9 +24,9 @@ The implementation follows the six-milestone course architecture. Claims about c
 
 ---
 
-## 🏗️ Architecture
+🏗️ Architecture
 
-**AWS region:** `il-central-1`
+AWS region: `il-central-1`
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -59,7 +59,7 @@ The implementation follows the six-milestone course architecture. Claims about c
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-### Components
+Components
 
 | Component | Host / Namespace | Details |
 |---|---|---|
@@ -76,7 +76,7 @@ The implementation follows the six-milestone course architecture. Claims about c
 
 ---
 
-## ✅ Prerequisites
+✅ Prerequisites
 
 To reproduce the project, the following are required:
 
@@ -92,7 +92,7 @@ The deployed AWS environment uses existing infrastructure and remote Terraform s
 
 ---
 
-## 📂 Repository Structure
+📂 Repository Structure
 
 ```text
 rt-helpdesk/
@@ -134,11 +134,11 @@ rt-helpdesk/
 
 ---
 
-## 🛠️ Step-by-Step Build Guide
+🛠️ Step-by-Step Build Guide
 
 The steps below mirror the six milestones. Commands are representative of the implementation and should be adapted to your environment.
 
-### Step 1 — Validate the Supplied Application and Establish Source Control (Milestone 1)
+Step 1 — Validate the Supplied Application and Establish Source Control (Milestone 1)
 
 The project starts with a supplied Flask ticket-management application backed by PostgreSQL. Application business-logic and frontend development were not required.
 
@@ -148,7 +148,7 @@ The project starts with a supplied Flask ticket-management application backed by
 4. Check the application packaging and runtime behavior without introducing unrelated application features.
 5. Establish Git source control and publish the project repository to GitHub.
 
-The recorded combined test result is **36 passed**: 28 application, unit and API tests, and 8 PostgreSQL integration tests. The integration tests used the embedded PGlite PostgreSQL engine and the psycopg client, as documented in `docs/VALIDATION.md`.
+The recorded combined test result is 36 passed: 28 application, unit and API tests, and 8 PostgreSQL integration tests. The integration tests used the embedded PGlite PostgreSQL engine and the psycopg client, as documented in `docs/VALIDATION.md`.
 
 Run the tests with:
 
@@ -159,11 +159,11 @@ pytest -v
 
 ---
 
-### Step 2 — Provision AWS Infrastructure (Milestone 2)
+Step 2 — Provision AWS Infrastructure (Milestone 2)
 
 The AWS infrastructure is managed with Terraform in the `infrastructure/` directory, using the existing remote state in S3.
 
-**Terraform adoption approach:** The AWS network and supporting resources existed before they were brought under Terraform management. The project uses an adoption-based workflow: `adopted-resources.tf` declares the existing VPC, subnet, internet gateway, route table, security groups, and related resources as Terraform-managed resources, while `imports.tf` maps their existing AWS IDs to the corresponding Terraform resource addresses. The active `infrastructure/data.tf` contains no VPC, subnet, or security-group data-source lookups. During the 30 November 2026 validation, all 23 import destinations were already represented in Terraform state with matching resource IDs; no imports were repeated and no infrastructure changes were made.
+Terraform adoption approach: The AWS network and supporting resources existed before they were brought under Terraform management. The project uses an adoption-based workflow: `adopted-resources.tf` declares the existing VPC, subnet, internet gateway, route table, security groups, and related resources as Terraform-managed resources, while `imports.tf` maps their existing AWS IDs to the corresponding Terraform resource addresses. The active `infrastructure/data.tf` contains no VPC, subnet, or security-group data-source lookups. During the 30 November 2026 validation, all 23 import destinations were already represented in Terraform state with matching resource IDs; no imports were repeated and no infrastructure changes were made.
 
 The project architecture uses two EC2 hosts:
 
@@ -181,37 +181,37 @@ The Terraform-managed infrastructure includes:
 - An encrypted, versioned S3 Terraform state bucket with native S3 lockfile support.
 - S3 backup storage for PostgreSQL backups.
 
-#### M2 validation performed on 30 November 2026
+M2 validation performed on 30 November 2026
 
-- **Terraform configuration:** `terraform validate` completed successfully.
-- **Terraform plan:** `terraform plan -no-color -detailed-exitcode` refreshed the 26 resource addresses in state, reported `No changes. Your infrastructure matches the configuration.`, and returned exit code `0`.
-- **Existing adoption declarations:** All 23 destinations in the existing import declarations were already represented in state with matching resource IDs. The import declarations were not reapplied.
-- **EC2 inventory:** Both project hosts were verified in the project VPC. An additional `rt-helpdesk` `t3.micro` instance was found in a separate VPC and is outside this project's Terraform state and two-host architecture.
-- **Remote state bucket:** AWS-side checks confirmed versioning, AES256 encryption, all four S3 Block Public Access settings, and BucketOwnerEnforced ownership.
-- **Security groups:** CI inbound SSH and Jenkins access are restricted to the configured administrator IP. Application-host SSH is restricted to the administrator and CI security group. Both project security groups currently permit unrestricted IPv4 egress.
-- **Cost monitoring:** The `RT-Helpdesk-Monthly-Cost` budget is configured at USD 5 per month, with actual-cost notification thresholds at 50%, 80% and 100%. All three thresholds route to the project SNS topic, which has one confirmed SMS subscription.
+- Terraform configuration: `terraform validate` completed successfully.
+- Terraform plan: `terraform plan -no-color -detailed-exitcode` refreshed the 26 resource addresses in state, reported `No changes. Your infrastructure matches the configuration.`, and returned exit code `0`.
+- Existing adoption declarations: All 23 destinations in the existing import declarations were already represented in state with matching resource IDs. The import declarations were not reapplied.
+- EC2 inventory: Both project hosts were verified in the project VPC. An additional `rt-helpdesk` `t3.micro` instance was found in a separate VPC and is outside this project's Terraform state and two-host architecture.
+- Remote state bucket: AWS-side checks confirmed versioning, AES256 encryption, all four S3 Block Public Access settings, and BucketOwnerEnforced ownership.
+- Security groups: CI inbound SSH and Jenkins access are restricted to the configured administrator IP. Application-host SSH is restricted to the administrator and CI security group. Both project security groups currently permit unrestricted IPv4 egress.
+- Cost monitoring: The `RT-Helpdesk-Monthly-Cost` budget is configured at USD 5 per month, with actual-cost notification thresholds at 50%, 80% and 100%. All three thresholds route to the project SNS topic, which has one confirmed SMS subscription.
 
-**Operational caution:** These checks validate the resources represented in the current Terraform state; they do not establish that every AWS resource in the account is managed by this project. The budget and SNS configuration were inspected, but a live threshold-crossing SMS delivery test was not performed during this validation.
+Operational caution: These checks validate the resources represented in the current Terraform state; they do not establish that every AWS resource in the account is managed by this project. The budget and SNS configuration were inspected, but a live threshold-crossing SMS delivery test was not performed during this validation.
 
 The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, key `rt-helpdesk/infrastructure.tfstate`, region `il-central-1`, encryption, and native S3 lockfile support (`use_lockfile = true`).
 
 The validation above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. Review any proposed plan and obtain explicit authorization before applying infrastructure changes.
 
-### AWS console evidence (3 screenshots)
+AWS console evidence (3 screenshots)
 
-#### AWS Billing Dashboard
+AWS Billing Dashboard
 
 ![AWS Billing Dashboard](evidence/aws/aws-billing-dashboard.png)
 
 *Billing and Cost Management overview showing month-to-date expenditure, budget health and cost anomaly status.*
 
-#### AWS Cost Trends
+AWS Cost Trends
 
 ![AWS Cost Trends](evidence/aws/aws-cost-trends.png)
 
 *AWS service-level cost breakdown, monthly expenditure and identified savings opportunities.*
 
-#### AWS EC2 Infrastructure
+AWS EC2 Infrastructure
 
 ![AWS EC2 Instances](evidence/aws/aws-ec2-instances.png)
 
@@ -220,34 +220,34 @@ The validation above did not run `terraform apply`, repeat imports, or modify Te
 
 ---
 
-### AWS Systems Manager (SSM) — Jenkins Host Connection and Troubleshooting
+AWS Systems Manager (SSM) — Jenkins Host Connection and Troubleshooting
 
-This section documents the administrative connection troubleshooting completed on **5 December 2026** for the Jenkins CI host. It records the verified working path from a Windows 11 Pro workstation using Git Bash.
+This section documents the administrative connection troubleshooting completed on 5 December 2026 for the Jenkins CI host. It records the verified working path from a Windows 11 Pro workstation using Git Bash.
 
-**Target instance:** `i-0ef99f2fa26d89c61`
-**EC2 name:** `rt-helpdesk-ci-host`
-**AWS region:** `il-central-1`
-**Operating system:** Ubuntu 24.04
-**SSM Agent version verified:** `3.3.4793.0`
-**AWS CLI profile:** `rt-helpdesk-powershell`
+Target instance: `i-0ef99f2fa26d89c61`
+EC2 name: `rt-helpdesk-ci-host`
+AWS region: `il-central-1`
+Operating system: Ubuntu 24.04
+SSM Agent version verified: `3.3.4793.0`
+AWS CLI profile: `rt-helpdesk-powershell`
 
-#### 1. Start and identify the Jenkins EC2 instance
+1. Start and identify the Jenkins EC2 instance
 
 The Jenkins EC2 instance was initially stopped. It was started, and its state and private address were checked. The host's private IP was confirmed as `10.0.1.27`.
 
 The initial Systems Manager check did not return the instance as a managed node. The EC2 instance-profile association and Systems Manager registration were therefore investigated separately from Jenkins service availability.
 
-#### 2. Correct the EC2 instance-profile association
+2. Correct the EC2 instance-profile association
 
 The EC2 host did not have the required instance profile associated with it. The existing instance profile was attached to the Jenkins instance. The attached role policies were inspected, including `AmazonSSMManagedInstanceCore`.
 
-After the association was corrected, the instance registered with Systems Manager and its managed-node status was verified as **Online**. The host reported Ubuntu 24.04 and SSM Agent version `3.3.4793.0`.
+After the association was corrected, the instance registered with Systems Manager and its managed-node status was verified as Online. The host reported Ubuntu 24.04 and SSM Agent version `3.3.4793.0`.
 
 This correction associated the existing instance profile; it did not require creating a new IAM role or policy. No inbound security-group rule was opened for Session Manager.
 
-#### 3. Verify the Windows client environment
+3. Verify the Windows client environment
 
-The client workstation was Windows 11 Pro, using **Git Bash (MINGW64/MSYS)**. The AWS CLI v2 executable was available at:
+The client workstation was Windows 11 Pro, using Git Bash (MINGW64/MSYS). The AWS CLI v2 executable was available at:
 
 ```text
 /c/Users/User/AppData/Local/Programs/Amazon/AWSCLIV2/aws
@@ -257,7 +257,7 @@ The AWS CLI profile used for the connection was `rt-helpdesk-powershell`. The re
 
 The managed node was Online in AWS, but the local connection attempt could not launch the Session Manager plugin. This was a Windows client dependency/PATH issue, separate from the EC2 instance-profile and SSM registration issue.
 
-#### 4. Install and expose the Session Manager plugin
+4. Install and expose the Session Manager plugin
 
 The official 64-bit Windows Session Manager plugin installer, `SessionManagerPluginSetup.exe`, was installed.
 
@@ -293,9 +293,9 @@ C:\Program Files\Amazon\SessionManagerPlugin\bin\session-manager-plugin.exe
 
 The `export PATH` command applies to the current Git Bash session. If a new shell cannot find the plugin, add the same directory to that session's PATH or configure it in the shell startup environment.
 
-#### 5. Establish and verify the SSM session
+5. Establish and verify the SSM session
 
-With the EC2 instance reporting **Online** in Systems Manager and the local plugin discoverable, this command succeeded from Git Bash:
+With the EC2 instance reporting Online in Systems Manager and the local plugin discoverable, this command succeeded from Git Bash:
 
 ```bash
 aws ssm start-session \
@@ -313,19 +313,19 @@ $
 
 The returned shell prompt confirmed that the interactive Session Manager session was established.
 
-#### Troubleshooting summary
+Troubleshooting summary
 
 | Symptom | Cause identified | Resolution / verification |
 |---|---|---|
 | Jenkins EC2 host unavailable | Instance was stopped | Started the instance; confirmed private IP `10.0.1.27` |
-| Instance absent from initial SSM managed-node result | Required EC2 instance profile was not associated | Attached the existing profile; verified managed-node status **Online** |
+| Instance absent from initial SSM managed-node result | Required EC2 instance profile was not associated | Attached the existing profile; verified managed-node status Online |
 | SSM node Online, but local `start-session` could not launch the plugin | Windows Session Manager plugin was missing or not discoverable in Git Bash PATH | Installed the official plugin and added its `bin` directory to PATH |
 | Plugin executable not found by the shell | Plugin directory was not in the current shell PATH | `where.exe session-manager-plugin` returned the installed executable |
 | End-to-end connection | Instance registration and local plugin were both ready | `aws ssm start-session` returned a SessionId and interactive shell prompt |
 
-**Outcome:** Session Manager access to the Jenkins EC2 host was successfully established on 5 December 2026. This provides an administrative access path without opening an inbound SSH port for the SSM session. The Jenkins CI/CD deployment stage continues to use its separately documented SSH deployment path; this SSM procedure does not change that pipeline behavior.
+Outcome: Session Manager access to the Jenkins EC2 host was successfully established on 5 December 2026. This provides an administrative access path without opening an inbound SSH port for the SSM session. The Jenkins CI/CD deployment stage continues to use its separately documented SSH deployment path; this SSM procedure does not change that pipeline behavior.
 
-### Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
+Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
 
 The Dockerfile uses three stages: `base` installs runtime dependencies, `test` adds development dependencies and runs pytest, and `runtime` is the final/default application image.
 
@@ -354,17 +354,17 @@ PostgreSQL pod replacement was tested. The PVC remained Bound and the live ticke
 
 ---
 
-### Step 4 — Build the Jenkins CI/CD Pipeline (Milestone 4)
+Step 4 — Build the Jenkins CI/CD Pipeline (Milestone 4)
 
 Jenkins runs on the CI host with a separate build agent labelled `helpdesk-build`. The pipeline is defined in the repository's root `Jenkinsfile`.
 
 The pipeline has five stages:
 
-1. **Checkout** — checks out the trusted `main` branch and verifies the checked-out revision against `origin/main`.
-2. **Integration Tests** — runs the Docker Compose test profile, which builds the test image and executes the test suite.
-3. **Build and Push** — builds the runtime image with the release SHA, authenticates to Amazon ECR, pushes the image and records its immutable digest.
-4. **Release Approval** — pauses for manual approval before deployment.
-5. **Deploy** — connects over SSH to the application host and runs `reference/scripts/release.sh` with the digest-pinned image reference.
+1. Checkout — checks out the trusted `main` branch and verifies the checked-out revision against `origin/main`.
+2. Integration Tests — runs the Docker Compose test profile, which builds the test image and executes the test suite.
+3. Build and Push — builds the runtime image with the release SHA, authenticates to Amazon ECR, pushes the image and records its immutable digest.
+4. Release Approval — pauses for manual approval before deployment.
+5. Deploy — connects over SSH to the application host and runs `reference/scripts/release.sh` with the digest-pinned image reference.
 
 The release script uses the dedicated deployment kubeconfig and the restricted Jenkins Kubernetes permissions. It updates the `api` Deployment, waits for rollout, verifies the running version and readiness endpoint, and performs an application smoke check. If release validation fails, the script attempts to restore the previous image.
 
@@ -374,7 +374,7 @@ The pipeline uses SSH host-key checking and cleans up its Compose test resources
 
 ---
 
-### Step 5 — Add Monitoring, Backup and Recovery (Milestone 5)
+Step 5 — Add Monitoring, Backup and Recovery (Milestone 5)
 
 Prometheus and Grafana are deployed in the `monitoring` namespace using the workloads and permissions defined in `reference/k8s/monitoring.yaml`.
 
@@ -384,7 +384,7 @@ The `HelpdeskDatabaseUnavailable` alert monitors `helpdesk_database_up` and uses
 
 No external email, Slack or PagerDuty notification delivery is claimed.
 
-#### Backup and recovery
+Backup and recovery
 
 The repository includes `scripts/db_backup.py` and `scripts/db_restore.py`. These helpers perform local Docker Compose PostgreSQL backup and restore operations; they do not independently upload to or download from S3.
 
@@ -394,7 +394,7 @@ The PostgreSQL persistence test also confirmed that replacing the database pod d
 
 ---
 
-### Step 6 — Document, Validate and Submit (Milestone 6)
+Step 6 — Document, Validate and Submit (Milestone 6)
 
 The documentation package includes:
 
@@ -420,7 +420,7 @@ The original full submission commit contains the application and project evidenc
 
 ---
 
-## 🔐 Security and Operational Practices
+🔐 Security and Operational Practices
 
 | Area | Practice |
 |---|---|
@@ -439,7 +439,7 @@ The original full submission commit contains the application and project evidenc
 
 ---
 
-## 📈 Evidence and Verification
+📈 Evidence and Verification
 
 | Evidence | Recorded result | Evidence location |
 |---|---|---|
@@ -461,47 +461,47 @@ The App CI run and Terraform validation run are separate GitHub Actions workflow
 
 ---
 
-## ✅ Verified Capabilities and Remaining Limitations
+✅ Verified Capabilities and Remaining Limitations
 
 The project demonstrates the core DevOps workflows required by its course architecture. The distinctions below separate capabilities supported by recorded evidence from capabilities that remain outside the demonstrated implementation.
 
-### Verified capabilities and qualifications
+Verified capabilities and qualifications
 
-1. **↩️ Release and rollback**
+1. ↩️ Release and rollback
    - The Jenkins pipeline successfully builds, publishes and deploys application releases to the AWS-hosted kind cluster.
    - The rollback script was exercised successfully on a disposable local kind cluster.
    - A Jenkins-triggered rollback or rollback of a failed release in the AWS environment has not been demonstrated. The local rollback test should not be presented as AWS rollback evidence.
 
-2. **📣 Monitoring and notifications**
+2. 📣 Monitoring and notifications
    - Prometheus metrics and Grafana dashboards were verified, and the database-availability alert was observed firing during a test outage and clearing after recovery.
    - AWS billing-budget notifications were configured through SNS, and the SMS subscription was confirmed. This is separate from Prometheus/Grafana alert delivery.
    - External delivery of Prometheus/Grafana alerts to email, Slack, PagerDuty or another external receiver has not been demonstrated.
 
-3. **🧩 Terraform validation and adoption**
+3. 🧩 Terraform validation and adoption
    - Terraform formatting and validation checks passed.
    - A fresh read-only plan refreshed the 26 resource addresses represented in the current state and returned: `No changes. Your infrastructure matches the configuration.`
    - This verifies consistency for the resources tracked by that state and the attributes managed by the configuration. It does not establish that every AWS account resource is adopted into Terraform or prove a complete destroy-and-recreate lifecycle.
 
-4. **📦 Containerization and testing**
+4. 📦 Containerization and testing
    - The application container and Docker Compose workflow were exercised locally, and the recorded test suite completed with 36 passing tests.
    - The container-hardening and application validation evidence is documented in the repository.
    - The evidence does not establish that every Docker and Compose packaging acceptance criterion was separately tested and recorded; see `docs/CONTAINER_PACKAGING.md` for the documented scope and gaps.
 
-### Remaining architectural and operational limitations
+Remaining architectural and operational limitations
 
-1. **🧱 High availability:** The deployed Kubernetes environment is a single-node kind cluster, with a single API replica and a single PostgreSQL workload. Multi-replica or multi-node high availability has not been implemented or demonstrated.
+1. 🧱 High availability: The deployed Kubernetes environment is a single-node kind cluster, with a single API replica and a single PostgreSQL workload. Multi-replica or multi-node high availability has not been implemented or demonstrated.
 
-2. **🌍 Multi-region disaster recovery:** PostgreSQL backup to S3 and restoration into a separate database were verified. A second-region recovery environment, cross-region failover, and a complete multi-region disaster-recovery exercise have not been demonstrated.
+2. 🌍 Multi-region disaster recovery: PostgreSQL backup to S3 and restoration into a separate database were verified. A second-region recovery environment, cross-region failover, and a complete multi-region disaster-recovery exercise have not been demonstrated.
 
-3. **🔐 External production access:** The application and monitoring services are exposed internally within the cluster. A complete external DNS, HTTPS/TLS and public production-access arrangement is not part of the demonstrated architecture.
+3. 🔐 External production access: The application and monitoring services are exposed internally within the cluster. A complete external DNS, HTTPS/TLS and public production-access arrangement is not part of the demonstrated architecture.
 
-4. **📜 Production service commitments:** Formal production SLOs, an operational support model and commercial support arrangements are outside the scope of this course project.
+4. 📜 Production service commitments: Formal production SLOs, an operational support model and commercial support arrangements are outside the scope of this course project.
 
 > ℹ️ These qualifications distinguish what was demonstrated from what was not. They do not negate the verified delivery, deployment, monitoring, persistence, backup and recovery workflows within the approved project scope.
 
 ---
 
-## ✅ Final Submission
+✅ Final Submission
 
 The original full project submission was published on GitHub `main` at commit `99523d9615e45b1b52c5ab5c65c4cc413c1533eb`. This README includes subsequent infrastructure and cost-verification documentation.
 
@@ -520,13 +520,13 @@ The original submission commit contains the application and deployment baseline;
 
 Repository: https://github.com/Avigdor-bit/rt-helpdesk
 
-### Submission and change-control note
+Submission and change-control note
 
 The GitHub repository is the authoritative submitted project. Local untracked files are not part of the submission unless explicitly added and committed. The final commit and remote synchronization were verified separately.
 
 ---
 
-## 🏆 Overall Assessment
+🏆 Overall Assessment
 
 > The RT Helpdesk DevOps project demonstrates the principal DevOps lifecycle: application delivery, AWS infrastructure, containerization, automated testing, CI/CD, Kubernetes, monitoring, persistence, backup, and recovery. Implementation claims should be read together with the validation evidence and limitations documented in this repository.
 
@@ -534,16 +534,16 @@ It is not represented as a fully production-hardened commercial platform.
 
 ---
 
-## 📌 Recommended Next Step
+📌 Recommended Next Step
 
 Preserve the verified Git history and review all outstanding local changes before deciding whether further documentation or evidence should be committed. Avoid last-minute infrastructure changes, Terraform imports, or AWS modifications unless a specific assessment requirement calls for them.
 
 ---
 
-## Terraform State Synchronization Verification
+Terraform State Synchronization Verification
 
-**Verification date:** 30 November 2026
-**AWS region:** `il-central-1`
+Verification date: 30 November 2026
+AWS region: `il-central-1`
 
 A fresh read-only Terraform plan completed against the existing remote state and live AWS environment:
 
@@ -555,13 +555,13 @@ Result:
 
 Terraform refreshed the 26 resource addresses represented in state and returned exit code `0`.
 
-### What this verifies
+What this verifies
 
 - The Terraform configuration used for the check matched the refreshed state and the AWS attributes Terraform manages.
 - The 26 tracked resource addresses were refreshed successfully.
 - Terraform proposed no infrastructure changes.
 
-### Scope and qualifications
+Scope and qualifications
 
 - This result applies to the 26 resources represented in the current Terraform state, not every resource in the AWS account.
 - An additional `rt-helpdesk` `t3.micro` instance exists in a separate VPC and is outside this project's Terraform state.
@@ -570,11 +570,11 @@ Terraform refreshed the 26 resource addresses represented in state and returned 
 - Budget/SNS notification configuration and the confirmed SMS subscription were verified, but no live threshold-crossing delivery test was performed.
 - A successful plan does not prove a complete destroy-and-recreate lifecycle or independently establish the operational health of Jenkins, Kubernetes, the application, PostgreSQL, or monitoring.
 
-**Change record:** No Terraform apply, import, state modification, or AWS infrastructure change was performed as part of this 30 November validation.
+Change record: No Terraform apply, import, state modification, or AWS infrastructure change was performed as part of this 30 November validation.
 
-## ☁️ Infrastructure and AWS Cost Verification
+☁️ Infrastructure and AWS Cost Verification
 
-### Terraform validation
+Terraform validation
 
 The Terraform configuration was checked from the `infrastructure/` directory.
 
@@ -590,7 +590,7 @@ The plan refreshed the existing AWS resources and reported:
 
 No Terraform apply was performed as part of this verification.
 
-### AWS EC2 infrastructure
+AWS EC2 infrastructure
 
 The following two project instances were confirmed running in AWS region `il-central-1` during the documented live-environment verification. This table records their status at that time, not their current running state.
 
@@ -601,7 +601,7 @@ The following two project instances were confirmed running in AWS region `il-cen
 
 The CI host runs Jenkins and the separate build agent. The application host runs the kind Kubernetes cluster and its application and monitoring workloads.
 
-### Terraform remote state
+Terraform remote state
 
 Terraform state is stored remotely in the S3 bucket:
 
@@ -613,11 +613,11 @@ Configured state key:
 
 The backend uses S3 state locking through `use_lockfile`.
 
-### AWS monthly cost budget
+AWS monthly cost budget
 
-An AWS cost budget named `RT-Helpdesk-Monthly-Cost` is configured with a monthly limit of **USD 5.00**.
+An AWS cost budget named `RT-Helpdesk-Monthly-Cost` is configured with a monthly limit of USD 5.00.
 
-The budget configuration was checked on **30 November 2026**.
+The budget configuration was checked on 30 November 2026.
 
 | Metric | Verified value |
 |---|---|
@@ -630,7 +630,7 @@ The budget configuration was checked on **30 November 2026**.
 
 The reported spend is the value returned by AWS Budgets at the time of verification; it is not a guarantee of the final monthly bill.
 
-### Budget notifications
+Budget notifications
 
 Three actual-spend notifications are configured. Each has an SNS subscriber:
 
@@ -646,9 +646,9 @@ SNS topic:
 
 `arn:aws:sns:il-central-1:391924456595:rt-helpdesk-billing-alerts`
 
-**Verification scope:** The budget thresholds and SNS subscriptions were confirmed to be configured. This check does not claim that a threshold-crossing notification was triggered or delivered.
+Verification scope: The budget thresholds and SNS subscriptions were confirmed to be configured. This check does not claim that a threshold-crossing notification was triggered or delivered.
 
-### Verification commands
+Verification commands
 
 The following commands were used:
 
@@ -675,13 +675,13 @@ aws budgets describe-notifications-for-budget \
   --region us-east-1 \
   --output json
 
-## 🧹 Infrastructure Teardown and Backup Preservation — 9 December 2026
+🧹 Infrastructure Teardown and Backup Preservation — 9 December 2026
 
-### Terraform validation, adoption, and post-destroy verification
+Terraform validation, adoption, and post-destroy verification
 
 Terraform formatting and validation checks passed during the historical implementation.
 
-On **30 November 2026**, a fresh read-only Terraform plan refreshed the 26 resource addresses represented in state and returned:
+On 30 November 2026, a fresh read-only Terraform plan refreshed the 26 resource addresses represented in state and returned:
 
 ```text
 No changes. Your infrastructure matches the configuration.
@@ -689,7 +689,7 @@ No changes. Your infrastructure matches the configuration.
 
 This verified consistency for the resources tracked by that historical state and the attributes managed by the configuration. It did not establish that every AWS account resource was adopted into Terraform or prove a complete destroy-and-recreate lifecycle.
 
-On **9 December 2026**, the explicitly approved Terraform destroy operation completed successfully. The Terraform output confirmed:
+On 9 December 2026, the explicitly approved Terraform destroy operation completed successfully. The Terraform output confirmed:
 
 ```text
 Apply complete! Resources: 0 added, 0 changed, 20 destroyed.
@@ -701,7 +701,7 @@ Immediately afterwards, the post-destroy state was checked:
 terraform -chdir=infrastructure state list
 ```
 
-The command returned no resource addresses, confirming that the Terraform state was **empty after the destroy operation**.
+The command returned no resource addresses, confirming that the Terraform state was empty after the destroy operation.
 
 The current local Terraform configuration was subsequently checked using:
 
@@ -715,5 +715,5 @@ Validation passed:
 Success! The configuration is valid.
 ```
 
-**Scope clarification:** No new Terraform plan was run after the destroy operation. The successful local validation confirms configuration validity, not the existence, deployment, or readiness of AWS infrastructure. The destroy operation targeted Terraform-managed resources; this record does not claim that unrelated AWS account resources were removed.
+Scope clarification: No new Terraform plan was run after the destroy operation. The successful local validation confirms configuration validity, not the existence, deployment, or readiness of AWS infrastructure. The destroy operation targeted Terraform-managed resources; this record does not claim that unrelated AWS account resources were removed.
 
