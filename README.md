@@ -225,7 +225,33 @@ AWS EC2 Infrastructure
 
 ---
 
-AWS Systems Manager (SSM) — Jenkins Host Connection and Troubleshooting
+### Amazon S3 Backup Bucket Configuration
+
+The following AWS Console screenshots document the Properties settings displayed for the `rt-helpdesk-backup-391924456595` bucket in `il-central-1`.
+
+**Bucket overview and versioning**
+
+![S3 backup bucket overview and enabled versioning](AWS/Evidence/aws/s3-backup-bucket-overview.webp)
+
+**User-defined tags and default encryption**
+
+![S3 backup bucket tags and SSE-S3 default encryption](AWS/Evidence/aws/s3-backup-bucket-tags-and-encryption.webp)
+
+**Storage class and logging configuration**
+
+![S3 backup bucket storage class and logging settings](AWS/Evidence/aws/s3-backup-bucket-storage-and-logging.webp)
+
+**Access logging and event notifications**
+
+![S3 backup bucket access logging and event notification settings](AWS/Evidence/aws/s3-backup-bucket-access-and-notifications.webp)
+
+**Additional bucket settings**
+
+![S3 backup bucket transfer acceleration, Object Lock, requester pays, and static website hosting settings](AWS/Evidence/aws/s3-backup-bucket-additional-settings.webp)
+
+*Evidence scope: These screenshots show the settings displayed in the AWS Console when captured. They do not independently verify object-level backup contents, lifecycle execution, bucket-policy permissions, or a successful restore.*
+
+### AWS Systems Manager (SSM) — Jenkins Host Connection and Troubleshooting
 
 This section documents the administrative connection troubleshooting completed on 5 December 2026 for the Jenkins CI host. It records the verified working path from a Windows 11 Pro workstation using Git Bash.
 
