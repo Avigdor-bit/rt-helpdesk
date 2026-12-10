@@ -18,7 +18,7 @@ The implementation follows the six-milestone course architecture. Claims about c
 | Milestone | Status | Summary |
 |---|---|---|
 | 🟢 M1 — Application and source control | Implemented | Supplied Flask/PostgreSQL application, API and health endpoints, tests, and Git-based source control |
-| 🟢 M2 — AWS infrastructure and Terraform | Implemented and validated | Terraform used an adoption-based workflow: 23 pre-existing resources were brought under management, while the remaining tracked resources included the two project EC2 hosts and their key pair. A historical plan returned no changes for the 26 resources then in state. The explicitly approved destroy later removed 20 Terraform-managed resources; the post-destroy state was empty. The AWS monthly budget and SNS/SMS notifications were configured separately and are not Terraform-managed. Evidence: [Terraform and AWS verification commands](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L662) · [apply, destroy, and post-destroy verification](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L685) · [Current EC2 inventory — December 10, 2026](evidence/aws/aws-ec2-instances-post-teardown.webp) |
+| 🟢 M2 — AWS infrastructure and Terraform | Implemented; later torn down | Terraform used an adoption-based workflow: 23 pre-existing resources were brought under management, while the remaining tracked resources included the two project EC2 hosts and their key pair. A historical plan returned no changes for the 26 resources then in state. The explicitly approved destroy later removed 20 Terraform-managed resources; the post-destroy state was empty. The AWS monthly budget and SNS/SMS notifications were configured separately and are not Terraform-managed. Evidence: [Terraform and AWS verification commands](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L662) · [apply, destroy, and post-destroy verification](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L685) · [Current EC2 inventory — December 10, 2026](evidence/aws/aws-ec2-instances-post-teardown.webp) |
 | 🟢 M3 — Containerization and Kubernetes | Implemented | Containerized application, kind cluster, application and PostgreSQL workloads, PVC, initialization job and service |
 | 🟢 M4 — Jenkins CI/CD and Amazon ECR | Implemented | Checkout, tests, image build and publication, release approval, SSH deployment, rollout and smoke checks |
 | 🟢 M5 — Monitoring, backup and recovery | Implemented and validated | Prometheus and Grafana monitoring, database availability alert with documented firing and recovery, PostgreSQL persistence verification, and successful S3 backup restoration into a separate database |
@@ -206,9 +206,9 @@ Operational caution: These checks validate the resources represented in the hist
 
 The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, key `rt-helpdesk/infrastructure.tfstate`, region `il-central-1`, encryption, and native S3 lockfile support (`use_lockfile = true`).
 
-The 30 November read-only validation described above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. This is distinct from the initial Terraform apply used to provision the project environment and the explicitly approved destroy operation documented in the teardown section. Review any future proposed plan and obtain explicit authorization before applying infrastructure changes.
+The 30 November read-only validation described above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. The initial Terraform apply was used in the adoption-based workflow to bring the declared resources under management and create the remaining project resources. The explicitly approved destroy operation is documented in the teardown section. Review any future proposed plan and obtain explicit authorization before applying infrastructure changes.
 
-AWS console evidence (4 screenshots)
+AWS console evidence
 
 AWS Billing Dashboard
 
