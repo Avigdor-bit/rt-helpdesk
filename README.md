@@ -224,38 +224,14 @@ AWS EC2 Infrastructure
 
 **Current EC2 inventory — December 10, 2026**
 
-![AWS EC2 inventory showing the two project hosts, both stopped](evidence/aws/aws-ec2-instances-post-teardown.webp)
+[![AWS EC2 inventory showing the two project hosts, both stopped](evidence/aws/aws-ec2-instances-post-teardown.webp)](evidence/aws/aws-ec2-instances-post-teardown.webp)
 
 *The later inventory shows the two project hosts: rt-helpdesk-app-host (t3.large) and rt-helpdesk-ci-host (t3.medium). Both instances are stopped. This is a later snapshot than the historical three-instance inventory above.*
 
 
 ---
 
-### Amazon S3 Backup Bucket Configuration
 
-The following AWS Console screenshots document the Properties settings displayed for the `rt-helpdesk-backup-391924456595` bucket in `il-central-1`.
-
-**Bucket overview and versioning**
-
-![S3 backup bucket overview and enabled versioning](AWS/Evidence/aws/s3-backup-bucket-overview.webp)
-
-**User-defined tags and default encryption**
-
-![S3 backup bucket tags and SSE-S3 default encryption](AWS/Evidence/aws/s3-backup-bucket-tags-and-encryption.webp)
-
-**Storage class and logging configuration**
-
-![S3 backup bucket storage class and logging settings](AWS/Evidence/aws/s3-backup-bucket-storage-and-logging.webp)
-
-**Access logging and event notifications**
-
-![S3 backup bucket access logging and event notification settings](AWS/Evidence/aws/s3-backup-bucket-access-and-notifications.webp)
-
-**Additional bucket settings**
-
-![S3 backup bucket transfer acceleration, Object Lock, requester pays, and static website hosting settings](AWS/Evidence/aws/s3-backup-bucket-additional-settings.webp)
-
-*Evidence scope: These screenshots show the settings displayed in the AWS Console when captured. They do not independently verify object-level backup contents, lifecycle execution, bucket-policy permissions, or a successful restore.*
 
 ### AWS Systems Manager (SSM) — Jenkins Host Connection and Troubleshooting
 
@@ -428,6 +404,32 @@ The repository includes `scripts/db_backup.py` and `scripts/db_restore.py`. Thes
 S3 backup and recovery were verified separately. The archive `backups/helpdesk/20261124T200325Z.dump` was downloaded from the project backup bucket and restored into a disposable database. The restored five-ticket dataset matched the pre-backup verification, while the live database remained untouched with six tickets. The verification is recorded in `evidence/local/s3-restore-verification.txt`.
 
 The PostgreSQL persistence test also confirmed that replacing the database pod did not remove its PVC or the retained application data.
+
+### Amazon S3 Backup Bucket Configuration
+
+The following AWS Console screenshots document the Properties settings displayed for the `rt-helpdesk-backup-391924456595` bucket in `il-central-1`.
+
+**Bucket overview and versioning**
+
+![S3 backup bucket overview and enabled versioning](AWS/Evidence/aws/s3-backup-bucket-overview.webp)
+
+**User-defined tags and default encryption**
+
+![S3 backup bucket tags and SSE-S3 default encryption](AWS/Evidence/aws/s3-backup-bucket-tags-and-encryption.webp)
+
+**Storage class and logging configuration**
+
+![S3 backup bucket storage class and logging settings](AWS/Evidence/aws/s3-backup-bucket-storage-and-logging.webp)
+
+**Access logging and event notifications**
+
+![S3 backup bucket access logging and event notification settings](AWS/Evidence/aws/s3-backup-bucket-access-and-notifications.webp)
+
+**Additional bucket settings**
+
+![S3 backup bucket transfer acceleration, Object Lock, requester pays, and static website hosting settings](AWS/Evidence/aws/s3-backup-bucket-additional-settings.webp)
+
+*Evidence scope: These screenshots show the settings displayed in the AWS Console when captured. They do not independently verify object-level backup contents, lifecycle execution, bucket-policy permissions, or a successful restore.*
 
 ---
 
