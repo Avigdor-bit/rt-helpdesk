@@ -202,7 +202,7 @@ The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, k
 
 The 30 November read-only validation described above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. This is distinct from the initial Terraform apply used to provision the project environment and the explicitly approved destroy operation documented in the teardown section. Review any future proposed plan and obtain explicit authorization before applying infrastructure changes.
 
-AWS console evidence (3 screenshots)
+AWS console evidence (4 screenshots)
 
 AWS Billing Dashboard
 
@@ -220,7 +220,13 @@ AWS EC2 Infrastructure
 
 ![AWS EC2 Instances](evidence/aws/aws-ec2-instances.png)
 
-*Historical EC2 inventory captured on November 30, 2026, showing three running instances at that time. The project architecture uses the CI and application hosts; the additional t3.micro instance is outside the project's two-host Terraform scope. All three instances were stopped on December 2, 2026. The Jenkins host was subsequently started on December 5 for the documented SSM troubleshooting; this historical activity does not indicate that the hosts remained running.*
+*Historical EC2 inventory captured on November 30, 2026, showing three instances: the two project hosts and an additional t3.micro instance in a separate VPC, outside the project's two-host architecture and Terraform scope. All three instances were stopped on December 2, 2026. The Jenkins host was subsequently started on December 5 for documented SSM troubleshooting. This is historical inventory evidence.*
+
+**Current EC2 inventory — December 10, 2026**
+
+![AWS EC2 inventory showing the two project hosts, both stopped](evidence/aws/aws-ec2-instances-post-teardown.webp)
+
+*The later inventory shows the two project hosts: rt-helpdesk-app-host (t3.large) and rt-helpdesk-ci-host (t3.medium). Both instances are stopped. This is a later snapshot than the historical three-instance inventory above.*
 
 
 ---
