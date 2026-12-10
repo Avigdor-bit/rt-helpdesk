@@ -218,15 +218,13 @@ AWS Cost Trends
 
 AWS EC2 Infrastructure
 
-![AWS EC2 Instances](evidence/aws/aws-ec2-instances.png)
 
-*Historical EC2 inventory captured on November 30, 2026, showing three instances: the two project hosts and an additional t3.micro instance in a separate VPC, outside the project's two-host architecture and Terraform scope. All three instances were stopped on December 2, 2026. The Jenkins host was subsequently started on December 5 for documented SSM troubleshooting. This is historical inventory evidence.*
 
 **Current EC2 inventory — December 10, 2026**
 
 [![AWS EC2 inventory showing the two project hosts, both stopped](evidence/aws/aws-ec2-instances-post-teardown.webp)](evidence/aws/aws-ec2-instances-post-teardown.webp)
 
-*The later inventory shows the two project hosts: rt-helpdesk-app-host (t3.large) and rt-helpdesk-ci-host (t3.medium). Both instances are stopped. This is a later snapshot than the historical three-instance inventory above.*
+*The inventory shows the two project hosts: rt-helpdesk-app-host (t3.large) and rt-helpdesk-ci-host (t3.medium). Both instances are stopped.*
 
 
 ---
