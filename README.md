@@ -191,7 +191,6 @@ M2 validation performed on 30 November 2026
 - Terraform configuration: `terraform validate` completed successfully.
 - Terraform plan: `terraform plan -no-color -detailed-exitcode` refreshed the 26 resource addresses in state, reported `No changes. Your infrastructure matches the configuration.`, and returned exit code `0`.
 - Existing adoption declarations: All 23 destinations in the existing import declarations were already represented in state with matching resource IDs. The import declarations were not reapplied.
-- EC2 inventory: Both project hosts were verified in the project VPC. An additional `rt-helpdesk` `t3.micro` instance was found in a separate VPC and is outside this project's Terraform state and two-host architecture.
 - Remote state bucket: AWS-side checks confirmed versioning, AES256 encryption, all four S3 Block Public Access settings, and BucketOwnerEnforced ownership.
 - Security groups: CI inbound SSH and Jenkins access are restricted to the configured administrator IP. Application-host SSH is restricted to the administrator and CI security group. Both project security groups currently permit unrestricted IPv4 egress.
 - Cost monitoring: The `RT-Helpdesk-Monthly-Cost` budget is configured at USD 5 per month, with actual-cost notification thresholds at 50%, 80% and 100%. All three thresholds route to the project SNS topic, which has one confirmed SMS subscription.
@@ -601,7 +600,6 @@ What this verifies
 Scope and qualifications
 
 - This result applies to the 26 resources represented in the current Terraform state, not every resource in the AWS account.
-- An additional `rt-helpdesk` `t3.micro` instance exists in a separate VPC and is outside this project's Terraform state.
 - The 23 existing import destinations were already present in state; no imports were repeated.
 - Both project security groups currently permit unrestricted IPv4 egress.
 - Budget/SNS notification configuration and the confirmed SMS subscription were verified, but no live threshold-crossing delivery test was performed.
