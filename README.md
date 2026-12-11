@@ -173,18 +173,18 @@ pytest -v
 
 Step 2 — Provision AWS Infrastructure (Milestone 2)
 
-The AWS infrastructure is managed with Terraform in the `infrastructure/` directory, using the existing remote state in S3.
+During the live project deployment, AWS infrastructure was managed with Terraform in the `infrastructure/` directory, using remote state in S3. The explicitly approved teardown on 9 December 2026 later destroyed 20 Terraform-managed resources and left the Terraform state empty; no post-destroy plan was run.
 
 Terraform adoption approach: The AWS network and supporting resources existed before they were brought under Terraform management. The project uses an adoption-based workflow: `adopted-resources.tf` declares pre-existing AWS resources such as the VPC, subnet, internet gateway, route table, security groups, IAM and S3 resources as Terraform-managed resources, while `imports.tf` maps their existing AWS IDs to the corresponding Terraform resource addresses. The active `infrastructure/data.tf` contains no VPC, subnet, or security-group data-source lookups. During the 30 November 2026 validation, all 23 import destinations were already represented in Terraform state with matching resource IDs; no imports were repeated. The remaining three tracked resources were the two project EC2 instances and the EC2 key pair.
 
-The project architecture uses two EC2 hosts:
+During the live deployment, the project architecture used two EC2 hosts. Both project hosts are now stopped, as shown in the 10 December 2026 post-teardown inventory:
 
 | Host | Instance type | Purpose |
 |---|---|---|
 | CI host | `t3.medium` | Jenkins controller and separate build agent |
 | Application host | `t3.large` | Single-node kind Kubernetes environment |
 
-The Terraform-managed infrastructure includes:
+Before the approved teardown, the Terraform-managed infrastructure included:
 
 - A VPC, public subnet, internet gateway, route table and route association.
 - Separate security groups for the CI and application hosts.
@@ -195,8 +195,8 @@ The Terraform-managed infrastructure includes:
 
 M2 validation performed on 30 November 2026
 
-- Terraform configuration: `terraform validate` completed successfully.
-- Terraform plan: `terraform plan -no-color -detailed-exitcode` refreshed the 26 resource addresses in state, reported `No changes. Your infrastructure matches the configuration.`, and returned exit code `0`.
+- Historical Terraform validation: `terraform validate` completed successfully.
+- Historical Terraform plan (30 November 2026, before teardown): `terraform plan -no-color -detailed-exitcode` refreshed the 26 resource addresses then in state, reported `No changes. Your infrastructure matches the configuration.`, and returned exit code `0`. No plan was run after the 9 December destroy.
 - Existing adoption declarations: All 23 destinations in the existing import declarations were already represented in state with matching resource IDs. The import declarations were not reapplied.
 - Remote state bucket: AWS-side checks confirmed versioning, AES256 encryption, all four S3 Block Public Access settings, and BucketOwnerEnforced ownership.
 - Security groups: CI inbound SSH and Jenkins access are restricted to the configured administrator IP. Application-host SSH is restricted to the administrator and CI security group. Both project security groups currently permit unrestricted IPv4 egress.
@@ -484,7 +484,7 @@ The original full submission commit contains the application and project evidenc
 |---|---|---|
 | 🧪 Application and database tests | 36 passed: 28 application, unit and API tests; 8 PostgreSQL integration tests | `evidence/local/pytest.txt`; test details in `docs/VALIDATION.md` |
 | 🔄 Application CI | Successful App CI run `46477802161` for the final submission commit | GitHub Actions; App CI workflow |
-| 🏗️ Terraform validation | `terraform fmt -check -recursive`, `terraform validate` and `terraform plan` passed; plan reported no changes | Active Terraform root: `infrastructure/` |
+| 🏗️ Terraform validation (historical) | Formatting and validation passed; the 30 November 2026 pre-teardown plan reported no changes. No Terraform plan was run after the 9 December destroy. | Configuration: `infrastructure/` |
 | 🚀 Jenkins build #7 | Checked out commit `d8fcbb5f0ca7af42a22a148c47cbd2f25d4dce3c`; successfully pushed an image to ECR; reached the manual deployment prompt, then timed out and finished `ABORTED`. No deployment or Kubernetes rollout was performed by this build. | Recovered local Jenkins console log and `archive/release-image.txt`; not committed to this repository |
 | 📦 Image published by Jenkins build #7 | `sha256:6a70582f6b585bc7741b16438f0dbb0acb79823533942751162579902c92db78`; the archived release record matches the digest in the console log. This proves ECR publication, not deployment. The previously noted `sha256:6c00377...` digest is not the image published by build #7. | Recovered local Jenkins `archive/release-image.txt` and build #7 console log; not committed |
 | 📤 Historical ECR image publication | Tag `94f3548` and digest verified in ECR; this is a separate historical publication. The digest of the image used for the 25 November approved deployment is not identified in the retained validation record. | `evidence/ecr/README.md`; `evidence/ecr-digest.txt` |
@@ -553,7 +553,7 @@ The original full project submission was published on GitHub `main` at commit `9
 | Jenkins build #7 result | ECR image publication succeeded; deployment approval timed out; build `ABORTED` |
 | Jenkins build #7 published image digest | `sha256:6a70582f6b585bc7741b16438f0dbb0acb79823533942751162579902c92db78` |
 | Final App CI | Run `46477802161` — passed |
-| Terraform plan | No changes |
+| Historical Terraform plan (30 November 2026, before teardown) | No changes; no plan was run after the 9 December destroy |
 
 The original submission commit contains the application and project baseline; subsequent documentation updates do not represent a new application release. The Jenkins build #7 image identity shown above is the image published to ECR by that run, not a verified running or deployed image.
 
