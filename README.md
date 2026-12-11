@@ -483,7 +483,7 @@ The original full submission commit contains the application and project evidenc
 | Evidence | Recorded result | Evidence location |
 |---|---|---|
 | 🧪 Application and database tests | 36 passed: 28 application, unit and API tests; 8 PostgreSQL integration tests | `evidence/local/pytest.txt`; test details in `docs/VALIDATION.md` |
-| 🔄 Application CI | Successful App CI run `46477802161` for the final submission commit | GitHub Actions; App CI workflow |
+| 🔄 Application CI | App CI run `48692068051` passed for documentation commit `4e8f898`; this was a documentation check, not an AWS deployment test. | [GitHub Actions run #61](https://github.com/Avigdor-bit/rt-helpdesk/actions/runs/48692068051) |
 | 🏗️ Terraform validation (historical) | Formatting and validation passed; the 30 November 2026 pre-teardown plan reported no changes. No Terraform plan was run after the 9 December destroy. | Configuration: `infrastructure/` |
 | 🚀 Jenkins build #7 | Checked out commit `d8fcbb5f0ca7af42a22a148c47cbd2f25d4dce3c`; successfully pushed an image to ECR; reached the manual deployment prompt, then timed out and finished `ABORTED`. No deployment or Kubernetes rollout was performed by this build. | Recovered local Jenkins console log and `archive/release-image.txt`; not committed to this repository |
 | 📦 Image published by Jenkins build #7 | `sha256:6a70582f6b585bc7741b16438f0dbb0acb79823533942751162579902c92db78`; the archived release record matches the digest in the console log. This proves ECR publication, not deployment. The previously noted `sha256:6c00377...` digest is not the image published by build #7. | Recovered local Jenkins `archive/release-image.txt` and build #7 console log; not committed |
@@ -518,7 +518,7 @@ Verified capabilities and qualifications
 
 3. 🧩 Terraform validation and adoption
    - Terraform formatting and validation checks passed.
-   - A fresh read-only plan refreshed the 26 resource addresses represented in the current state and returned: `No changes. Your infrastructure matches the configuration.`
+   - The 30 November 2026 pre-teardown read-only plan refreshed the 26 resource addresses then represented in Terraform state and returned: `No changes. Your infrastructure matches the configuration.` No plan was run after the 9 December destroy.
    - This verifies consistency for the resources tracked by that state and the attributes managed by the configuration. It does not establish that every AWS account resource is adopted into Terraform or prove a complete destroy-and-recreate lifecycle.
 
 4. 📦 Containerization and testing
@@ -552,7 +552,7 @@ The original full project submission was published on GitHub `main` at commit `9
 | Jenkins build #7 source commit | `d8fcbb5f0ca7af42a22a148c47cbd2f25d4dce3c` |
 | Jenkins build #7 result | ECR image publication succeeded; deployment approval timed out; build `ABORTED` |
 | Jenkins build #7 published image digest | `sha256:6a70582f6b585bc7741b16438f0dbb0acb79823533942751162579902c92db78` |
-| Final App CI | Run `46477802161` — passed |
+| App CI for the 11 December documentation update | Run `48692068051` — passed for commit `4e8f898` |
 | Historical Terraform plan (30 November 2026, before teardown) | No changes; no plan was run after the 9 December destroy |
 
 The original submission commit contains the application and project baseline; subsequent documentation updates do not represent a new application release. The Jenkins build #7 image identity shown above is the image published to ECR by that run, not a verified running or deployed image.
