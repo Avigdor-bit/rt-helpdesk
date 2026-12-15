@@ -43,10 +43,6 @@ variable "ssh_public_key_path" {
   type        = string
   default     = "~/.ssh/id_ed25519.pub"
 
-  validation {
-    condition     = fileexists(pathexpand(var.ssh_public_key_path))
-    error_message = "The SSH public key file must exist before provisioning."
-  }
 }
 
 variable "ci_instance_type" {
