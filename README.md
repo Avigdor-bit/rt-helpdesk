@@ -177,7 +177,7 @@ During the live project deployment, AWS infrastructure was managed with Terrafor
 
 Historical deployment: The live environment used an adoption-based workflow before teardown. The former configuration declared existing network, security-group, IAM and S3 resources and contained 23 review-only import mappings; those files have been removed from the clean-provisioning branch. The historical 30 November plan and state results below describe the old deployment only, not a validation of the revised configuration.
 
-Clean-provisioning configuration (branch `terraform-clean-provisioning`): Terraform now declares new network resources, security-group ingress/egress rules, an application IAM role with scoped S3 backup and ECR pull permissions, a private versioned/encrypted backup bucket, a monthly USD budget with actual-spend email notifications at 50%, 80% and 100%, and exactly two EC2 hosts. The AMI is discovered from Canonical's Ubuntu 24.04 images; the account ID and partition used for the ECR policy are discovered dynamically. The administrator IP is a required `/32` input and the SSH public-key file is required. The budget uses a dedicated AWS provider in `us-east-1`, where AWS Budgets is managed. The backup bucket has a new account/region-specific name and does not adopt or overwrite the preserved historical archive bucket.
+Clean-provisioning configuration ([branch `terraform-clean-provisioning`](https://github.com/Avigdor-bit/rt-helpdesk/tree/terraform-clean-provisioning)): Terraform now declares new network resources, security-group ingress/egress rules, an application IAM role with scoped S3 backup and ECR pull permissions, a private versioned/encrypted backup bucket, a monthly USD budget with actual-spend email notifications at 50%, 80% and 100%, and exactly two EC2 hosts. The AMI is discovered from Canonical's Ubuntu 24.04 images; the account ID and partition used for the ECR policy are discovered dynamically. The administrator IP is a required `/32` input and the SSH public-key file is required. The budget uses a dedicated AWS provider in `us-east-1`, where AWS Budgets is managed. The backup bucket has a new account/region-specific name and does not adopt or overwrite the preserved historical archive bucket.
 
 During the live deployment, the project architecture used two EC2 hosts. Both project hosts are now stopped, as shown in the 10 December 2026 post-teardown inventory:
 
@@ -214,7 +214,7 @@ budget_notification_email = "you@example.com"
 monthly_budget_usd        = 5
 ```
 
-The clean-provisioning branch has not yet been run through Terraform initialization, validation, or planning in a configured AWS environment. No AWS Apply or Destroy was performed while preparing it.
+The clean-provisioning branch has not yet been run through Terraform initialization, validation, or planning in a configured AWS environment. No AWS Apply or Destroy was performed while preparing it. The branch's GitHub Actions Terraform job is available to validate formatting and provider schemas after a pull request is opened; no passing result is claimed here.
 
 M2 validation performed on 30 November 2026
 
