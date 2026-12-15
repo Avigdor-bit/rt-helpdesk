@@ -101,3 +101,14 @@ A separate branch, `terraform-clean-provisioning`, was prepared to address the i
 The revised configuration intentionally creates a new backup bucket with an account/region-specific name; it does not import, replace, or delete the preserved historical backup bucket. The former `adopted-resources.tf` and review-only `imports.tf` files were removed from this branch. The historical validation results above refer to the former live deployment and must not be interpreted as validation of this new branch.
 
 No Terraform init, fmt, validate, plan, apply or destroy has been run for this branch in the current working environment. No AWS resources were created, changed or deleted while preparing it. A configured AWS plan and independent review of the exact plan are required before any apply. The branch has not been merged into `main`.
+
+
+## Clean-provisioning Terraform branch: `terraform-clean-provisioning`
+
+The separate `terraform-clean-provisioning` branch revises Milestone 2 to provision a new environment rather than adopt the historical resources. It declares the VPC, public subnet, Internet Gateway, route table and association, two security groups with explicit ingress/egress rules, two EC2 hosts, the application IAM role/profile and scoped policies, a new private versioned/encrypted S3 backup bucket, and an AWS monthly cost budget with actual-spend email notifications at 50%, 80% and 100%.
+
+The branch removes the former 23 review-only import blocks, the adopted-resource declarations and the adoption-only provider. The S3 state backend remains a separate bootstrap prerequisite. The preserved historical backup bucket is not imported, renamed, or targeted by the new configuration; the new managed backup bucket uses an account- and region-specific name.
+
+Inputs include the administrator IPv4 address in /32 form, SSH public-key path, region, instance sizes, monthly budget and notification email. The AMI is selected from Canonical Ubuntu 24.04 images, and account/partition values for the ECR pull policy are discovered dynamically.
+
+**Validation status:** this branch has been prepared in GitHub but has not been run through Terraform initialization, formatting, validation, or planning in a configured AWS environment. No `terraform apply`, `terraform destroy`, AWS resource creation, or AWS state operation was performed while preparing it. The successful Terraform validation and no-change plan recorded above apply only to the historical configuration before the 9 December 2026 teardown; they must not be presented as validation of this revised branch.
