@@ -1,23 +1,25 @@
-# Register the existing local public key with AWS when available.
-# The private key remains on this computer.
 locals {
-  ssh_public_key_path   = pathexpand("~/.ssh/id_ed25519.pub")
+  ssh_public_key_path   = pathexpand(var.ssh_public_key_path)
   ssh_public_key_exists = fileexists(local.ssh_public_key_path)
 }
 
 resource "aws_key_pair" "admin" {
   for_each   = local.ssh_public_key_exists ? { admin = file(local.ssh_public_key_path) } : {}
-  key_name   = "rt-helpdesk-admin"
+  key_name   = "${var.project_name}-admin"
   public_key = each.value
+
+  tags = {
+    Name = "${var.project_name}-admin"
+  }
 }
 
 # Jenkins controller and build agent host.
 module "ci_host" {
   source = "./modules/host"
 
-  name              = "rt-helpdesk-ci-host"
-  ami               = "ami-0c6ce2792061d6494"
-  instance_type     = "t3.medium"
+  name              = "${var.project_name}-ci-host"
+  ami               = data.aws_ami.ubuntu.id
+  instance_type     = var.ci_instance_type
   subnet_id         = aws_subnet.public.id
   security_group_id = aws_security_group.ci.id
   key_name          = local.ssh_public_key_exists ? aws_key_pair.admin["admin"].key_name : null
@@ -27,9 +29,9 @@ module "ci_host" {
 module "app_host" {
   source = "./modules/host"
 
-  name              = "rt-helpdesk-app-host"
-  ami               = "ami-0c6ce2792061d6494"
-  instance_type     = "t3.large"
+  name              = "${var.project_name}-app-host"
+  ami               = data.aws_ami.ubuntu.id
+  instance_type     = var.app_instance_type
   subnet_id         = aws_subnet.public.id
   security_group_id = aws_security_group.app.id
   key_name          = local.ssh_public_key_exists ? aws_key_pair.admin["admin"].key_name : null
