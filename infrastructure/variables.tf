@@ -25,7 +25,7 @@ variable "public_subnet_cidr" {
 variable "availability_zone" {
   description = "Availability Zone for the project subnet."
   type        = string
-  default     = "il-central-1a"
+  default     = null
 }
 
 variable "admin_cidr" {
@@ -33,8 +33,8 @@ variable "admin_cidr" {
   type        = string
 
   validation {
-    condition     = can(cidrnetmask(var.admin_cidr))
-    error_message = "admin_cidr must be a valid IPv4 CIDR block."
+    condition     = can(cidrnetmask(var.admin_cidr)) && can(regex("/32$", var.admin_cidr))
+    error_message = "admin_cidr must be one approved IPv4 address in /32 form."
   }
 }
 
@@ -42,6 +42,11 @@ variable "ssh_public_key_path" {
   description = "Path to the administrator's SSH public key. The private key is never uploaded."
   type        = string
   default     = "~/.ssh/id_ed25519.pub"
+
+  validation {
+    condition     = fileexists(pathexpand(var.ssh_public_key_path))
+    error_message = "The SSH public key file must exist before provisioning."
+  }
 }
 
 variable "ci_instance_type" {
