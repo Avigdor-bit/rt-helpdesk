@@ -90,7 +90,7 @@ To reproduce the project, the following are required:
 - An SSH key pair and approved network access to the EC2 hosts.
 - A GitHub account and access to the project repository.
 
-The deployed AWS environment uses existing infrastructure and remote Terraform state. The commands below are an implementation guide, not authorization to apply infrastructure changes to an existing account.
+The historical AWS deployment was torn down on 9 December 2026. The `main` branch documents that historical adoption-based deployment. The separate `terraform-clean-provisioning` branch contains a revised clean-provisioning Terraform configuration: it declares the project VPC, subnet, routing, security groups and rules, IAM role and policies, private backup bucket, monthly budget, and exactly two EC2 hosts as Terraform resources. It removes the former review-only import mappings and adoption provider. The existing S3 remote-state backend remains a separately bootstrapped prerequisite and must not be destroyed with the project resources. The revised branch has not been applied to AWS; review and validate its plan before any deployment.
 
 ---
 
@@ -175,7 +175,9 @@ Step 2 — Provision AWS Infrastructure (Milestone 2)
 
 During the live project deployment, AWS infrastructure was managed with Terraform in the `infrastructure/` directory, using remote state in S3. The explicitly approved teardown on 9 December 2026 later destroyed 20 Terraform-managed resources and left the Terraform state empty; no post-destroy plan was run.
 
-Terraform adoption approach: The AWS network and supporting resources existed before they were brought under Terraform management. The project uses an adoption-based workflow: `adopted-resources.tf` declares pre-existing AWS resources such as the VPC, subnet, internet gateway, route table, security groups, IAM and S3 resources as Terraform-managed resources. `imports.tf` contains 23 explicit import blocks, but the file is marked `REVIEW ONLY`; these are retained as review/adoption mappings and are not evidence that Terraform freshly provisioned those resources. During the 30 November 2026 validation, all 23 import destinations were already represented in Terraform state with matching resource IDs; no imports were repeated. The remaining three tracked resources were the two project EC2 instances and the EC2 key pair. The active `infrastructure/data.tf` contains no VPC, subnet, or security-group data-source lookups.
+Historical deployment: The live environment used an adoption-based workflow before teardown. The former configuration declared existing network, security-group, IAM and S3 resources and contained 23 review-only import mappings; those files have been removed from the clean-provisioning branch. The historical 30 November plan and state results below describe the old deployment only, not a validation of the revised configuration.
+
+Clean-provisioning configuration (branch `terraform-clean-provisioning`): Terraform now declares new network resources, security-group ingress/egress rules, an application IAM role with scoped S3 backup and ECR pull permissions, a private versioned/encrypted backup bucket, a monthly USD budget with actual-spend email notifications at 50%, 80% and 100%, and exactly two EC2 hosts. The AMI is discovered from Canonical's Ubuntu 24.04 images; the account ID and partition used for the ECR policy are discovered dynamically. The administrator IP is a required `/32` input and the SSH public-key file is required. The budget uses a dedicated AWS provider in `us-east-1`, where AWS Budgets is managed. The backup bucket has a new account/region-specific name and does not adopt or overwrite the preserved historical archive bucket.
 
 During the live deployment, the project architecture used two EC2 hosts. Both project hosts are now stopped, as shown in the 10 December 2026 post-teardown inventory:
 
@@ -193,6 +195,27 @@ Before the approved teardown, the Terraform-managed infrastructure included:
 - An encrypted, versioned S3 Terraform state bucket with native S3 lockfile support.
 - S3 backup storage for PostgreSQL backups.
 
+
+
+Clean-provisioning branch setup (not executed against AWS)
+
+1. Bootstrap the encrypted, versioned S3 state bucket and locking configuration separately, or configure `backend.tf` to point to an existing approved backend. The backend bucket is not created or destroyed by the project root module.
+2. Copy `infrastructure/terraform.tfvars.example` to `infrastructure/terraform.tfvars` and set a real administrator public IPv4 address in `admin_cidr` and a notification address in `budget_notification_email`. Keep this local file out of Git.
+3. Ensure the SSH public key at `ssh_public_key_path` exists. The private key is never uploaded.
+4. Run `terraform init`, `terraform fmt -check -recursive`, `terraform validate`, and `terraform plan` from `infrastructure/`. Review every proposed resource and cost before considering Apply.
+5. This branch is intended for a new project environment. It deliberately does not import or take ownership of the preserved historical backup bucket or any previously deployed network resources. Do not point it at existing project resources or apply it without a reviewed plan.
+
+Example variables:
+
+```hcl
+aws_region                = "il-central-1"
+admin_cidr                = "YOUR_PUBLIC_IPV4/32"
+budget_notification_email = "you@example.com"
+monthly_budget_usd        = 5
+```
+
+The clean-provisioning branch has not yet been run through Terraform initialization, validation, or planning in a configured AWS environment. No AWS Apply or Destroy was performed while preparing it.
+
 M2 validation performed on 30 November 2026
 
 - Historical Terraform validation: `terraform validate` completed successfully.
@@ -200,7 +223,7 @@ M2 validation performed on 30 November 2026
 - Existing adoption declarations: All 23 destinations in the existing import declarations were already represented in state with matching resource IDs. The import declarations were not reapplied.
 - Remote state bucket: AWS-side checks confirmed versioning, AES256 encryption, all four S3 Block Public Access settings, and BucketOwnerEnforced ownership.
 - Security groups: CI inbound SSH and Jenkins access are restricted to the configured administrator IP. Application-host SSH is restricted to the administrator and CI security group. Both project security groups currently permit unrestricted IPv4 egress.
-- Cost monitoring: The `RT-Helpdesk-Monthly-Cost` budget is configured in AWS at USD 5 per month, with actual-cost notification thresholds at 50%, 80% and 100%. All three thresholds route to the project SNS topic, which has one confirmed SMS subscription. A review of the repository's Terraform files found no `aws_budgets_budget` resource declaration or budget import block; therefore, the budget and its SNS notification configuration are documented as AWS-configured, not Terraform-managed.
+- Cost monitoring in the historical deployment: The `RT-Helpdesk-Monthly-Cost` budget was configured separately in AWS at USD 5 per month, with actual-cost notification thresholds at 50%, 80% and 100%, routed through SNS to one confirmed SMS subscription. The new clean-provisioning branch adds an `aws_budgets_budget` resource with email notifications at the same thresholds; this revised Terraform budget has not been applied or tested.
 
 Operational caution: These checks validate the resources represented in the historical Terraform state; they do not establish that every AWS resource in the account is managed by this project. The budget and SNS configuration were inspected separately in AWS, but are not Terraform-managed resources in this repository. A live threshold-crossing SMS delivery test was not performed during this validation.
 
