@@ -28,6 +28,6 @@ module "app_host" {
   instance_type     = var.app_instance_type
   subnet_id         = aws_subnet.public.id
   security_group_id = aws_security_group.app.id
-  key_name          = local.ssh_public_key_exists ? aws_key_pair.admin["admin"].key_name : null
+  key_name          = aws_key_pair.admin.key_name
   instance_profile  = aws_iam_instance_profile.app.name
 }
