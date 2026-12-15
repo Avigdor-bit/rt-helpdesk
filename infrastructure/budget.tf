@@ -1,7 +1,7 @@
 resource "aws_budgets_budget" "monthly" {
   provider = aws.billing
 
-  name         = "${var.project_name}-monthly-cost"
+  name         = "${var.project_name}-monthly-cost-managed"
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)
   limit_unit   = "USD"
