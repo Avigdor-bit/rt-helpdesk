@@ -82,7 +82,7 @@ Components
 
 To reproduce the project, the following are required:
 
-- An AWS account with permissions for EC2, VPC, IAM, ECR and S3.
+- An AWS account with permissions for EC2, VPC, IAM, ECR, S3 and AWS Budgets.
 - AWS CLI configured for region `il-central-1`.
 - Terraform compatible with the configuration's version constraints.
 - Docker installed locally or on the appropriate build host.
@@ -177,7 +177,7 @@ During the live project deployment, AWS infrastructure was managed with Terrafor
 
 Historical deployment: The live environment used an adoption-based workflow before teardown. The former configuration declared existing network, security-group, IAM and S3 resources and contained 23 review-only import mappings; those files have been removed from the clean-provisioning branch. The historical 30 November plan and state results below describe the old deployment only, not a validation of the revised configuration.
 
-Clean-provisioning configuration ([branch `terraform-clean-provisioning`](https://github.com/Avigdor-bit/rt-helpdesk/tree/terraform-clean-provisioning)): Terraform now declares new network resources, security-group ingress/egress rules, an application IAM role with scoped S3 backup and ECR pull permissions, a private versioned/encrypted backup bucket, a monthly USD budget with actual-spend email notifications at 50%, 80% and 100%, and exactly two EC2 hosts. The AMI is discovered from Canonical's Ubuntu 24.04 images; the account ID and partition used for the ECR policy are discovered dynamically. The administrator IP is a required `/32` input and the SSH public-key file is required. The budget uses a dedicated AWS provider in `us-east-1`, where AWS Budgets is managed. The backup bucket has a new account/region-specific name and does not adopt or overwrite the preserved historical archive bucket.
+Clean-provisioning configuration ([branch `terraform-clean-provisioning`](https://github.com/Avigdor-bit/rt-helpdesk/tree/terraform-clean-provisioning)): Terraform now declares new network resources, security-group ingress/egress rules, an application IAM role with scoped S3 backup and ECR pull permissions, a private versioned/encrypted backup bucket, a new monthly USD budget (`rt-helpdesk-monthly-cost-managed`) with actual-spend email notifications at 50%, 80% and 100%, and exactly two EC2 hosts. The AMI is discovered from Canonical's Ubuntu 24.04 images; the account ID and partition used for the ECR policy are discovered dynamically. The administrator IP is a required `/32` input and the SSH public-key file is required. The budget uses a dedicated AWS provider in `us-east-1`, where AWS Budgets is managed. The backup bucket has a new account/region-specific name and does not adopt or overwrite the preserved historical archive bucket.
 
 During the live deployment, the project architecture used two EC2 hosts. Both project hosts are now stopped, as shown in the 10 December 2026 post-teardown inventory:
 
