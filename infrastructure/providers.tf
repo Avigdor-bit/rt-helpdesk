@@ -1,18 +1,17 @@
 provider "aws" {
-  region = "il-central-1"
+  region = var.aws_region
 
   default_tags {
     tags = {
-      Project   = local.project
+      Project   = var.project_name
       ManagedBy = "terraform"
-      Region    = "il-central-1"
+      Region    = var.aws_region
     }
   }
 }
 
-
-# Import existing AWS infrastructure without applying default tags.
+# AWS Budgets is managed through its billing endpoint in us-east-1.
 provider "aws" {
-  alias  = "adoption"
-  region = "il-central-1"
+  alias  = "billing"
+  region = "us-east-1"
 }
