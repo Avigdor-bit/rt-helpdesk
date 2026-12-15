@@ -1,12 +1,6 @@
-locals {
-  ssh_public_key_path   = pathexpand(var.ssh_public_key_path)
-  ssh_public_key_exists = fileexists(local.ssh_public_key_path)
-}
-
 resource "aws_key_pair" "admin" {
-  for_each   = local.ssh_public_key_exists ? { admin = file(local.ssh_public_key_path) } : {}
   key_name   = "${var.project_name}-admin"
-  public_key = each.value
+  public_key = file(pathexpand(var.ssh_public_key_path))
 
   tags = {
     Name = "${var.project_name}-admin"
@@ -22,7 +16,7 @@ module "ci_host" {
   instance_type     = var.ci_instance_type
   subnet_id         = aws_subnet.public.id
   security_group_id = aws_security_group.ci.id
-  key_name          = local.ssh_public_key_exists ? aws_key_pair.admin["admin"].key_name : null
+  key_name          = aws_key_pair.admin.key_name
 }
 
 # Kubernetes application and monitoring host.
