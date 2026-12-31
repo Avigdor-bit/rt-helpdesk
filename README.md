@@ -202,7 +202,7 @@ Clean-provisioning branch setup and plan review
 1. Bootstrap the encrypted, versioned S3 state bucket and locking configuration separately, or configure `backend.tf` to point to an existing approved backend. The backend bucket is not created or destroyed by the project root module.
 2. Copy `infrastructure/terraform.tfvars.example` to `infrastructure/terraform.tfvars` and set a real administrator public IPv4 address in `admin_cidr` and a notification address in `budget_notification_email`. Keep this local file out of Git.
 3. Ensure the SSH public key at `ssh_public_key_path` exists. The private key is never uploaded.
-4. Run `terraform init`, `terraform fmt -check -recursive`, `terraform validate`, and `terraform plan` from `infrastructure/`. Review every proposed resource and cost before considering Apply. The 15 December 2026 validation results are recorded below.
+4. Run `terraform init`, `terraform fmt -check -recursive`, `terraform validate`, and `terraform plan` from `infrastructure/`. Review every proposed resource and cost before considering Apply. The 15 December 2026 results below document an earlier revision and do not validate subsequent Terraform changes.
 5. This branch is intended for a new project environment. It deliberately does not import or take ownership of the preserved historical backup bucket or any previously deployed network resources. Do not point it at existing project resources or apply it without a reviewed plan.
 
 Example variables:
@@ -214,7 +214,7 @@ budget_notification_email = "you@example.com"
 monthly_budget_usd        = 5
 ```
 
-The clean-provisioning branch was initialized against the configured S3 remote-state backend, formatted, validated, and successfully planned against AWS on 15 December 2026. The plan proposed 27 resources to add, with 0 changes and 0 destructions. No Apply or Destroy was performed on this branch, and no AWS infrastructure was created by this plan. The branch's GitHub Actions Terraform job remains subject to separate CI validation; no passing result is claimed here.
+On 15 December 2026, an earlier revision of the clean-provisioning branch was initialized against the configured S3 remote-state backend, formatted, validated, and successfully planned against AWS. That plan proposed 27 resources to add, with 0 changes and 0 destructions. Terraform configuration changes were committed on 31 December 2026; the exact configuration in the currently published revision has not been freshly planned against AWS. No Apply or Destroy was performed on this branch, and no AWS infrastructure was created by the 15 December plan. The branch's GitHub Actions Terraform job remains subject to separate CI validation; no passing result is claimed here.
 
 M2 validation performed on 30 November 2026
 
