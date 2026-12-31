@@ -15,7 +15,7 @@ set -euo pipefail
 id buildagent >/dev/null
 install -d -o root -g root -m 0755 /opt/rt-helpdesk/jenkins-agent
 install -d -o buildagent -g buildagent -m 0750 /home/buildagent/agent
-install -d -o root -g root -m 0750 /etc/rt-helpdesk
+install -d -o root -g buildagent -m 0750 /etc/rt-helpdesk
 
 curl -fsS "$JENKINS_URL/jnlpJars/agent.jar" \
   -o /opt/rt-helpdesk/jenkins-agent/agent.jar
@@ -26,9 +26,12 @@ umask 077
 cat > /etc/rt-helpdesk/jenkins-agent.env <<ENV
 JENKINS_URL=$JENKINS_URL
 AGENT_NAME=$AGENT_NAME
-AGENT_SECRET=$AGENT_SECRET
 ENV
 chmod 0600 /etc/rt-helpdesk/jenkins-agent.env
+
+printf '%s' "$AGENT_SECRET" > /etc/rt-helpdesk/jenkins-agent.secret
+chown root:buildagent /etc/rt-helpdesk/jenkins-agent.secret
+chmod 0640 /etc/rt-helpdesk/jenkins-agent.secret
 
 cat > /etc/systemd/system/rt-helpdesk-jenkins-agent.service <<'UNIT'
 [Unit]
@@ -42,7 +45,7 @@ User=buildagent
 Group=buildagent
 EnvironmentFile=/etc/rt-helpdesk/jenkins-agent.env
 WorkingDirectory=/home/buildagent/agent
-ExecStart=/usr/bin/java -jar /opt/rt-helpdesk/jenkins-agent/agent.jar -url ${JENKINS_URL}/ -secret ${AGENT_SECRET} -name ${AGENT_NAME} -webSocket -workDir /home/buildagent/agent
+ExecStart=/usr/bin/java -jar /opt/rt-helpdesk/jenkins-agent/agent.jar -url ${JENKINS_URL}/ -secret @/etc/rt-helpdesk/jenkins-agent.secret -name ${AGENT_NAME} -webSocket -workDir /home/buildagent/agent
 Restart=always
 RestartSec=10
 NoNewPrivileges=true
@@ -52,7 +55,6 @@ WantedBy=multi-user.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable rt-helpdesk-jenkins-agent.service
 
-echo "Agent service installed but not started."
+echo "Agent service installed but not enabled or started."
 echo "Verify the Jenkins node name and label before starting it."

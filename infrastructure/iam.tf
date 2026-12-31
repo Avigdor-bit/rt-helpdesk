@@ -91,3 +91,70 @@ resource "aws_iam_role_policy" "ecr_pull" {
     ]
   })
 }
+
+
+# Systems Manager access for the application host.
+resource "aws_iam_role_policy_attachment" "app_ssm" {
+  role       = aws_iam_role.app.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+# Dedicated Systems Manager role for the CI/Jenkins host.
+resource "aws_iam_role" "ci" {
+  name = "${var.project_name}-ci-host"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+
+  tags = {
+    Name = "${var.project_name}-ci-host"
+  }
+}
+
+resource "aws_iam_instance_profile" "ci" {
+  name = "${var.project_name}-ci-host"
+  role = aws_iam_role.ci.name
+}
+
+resource "aws_iam_role_policy_attachment" "ci_ssm" {
+  role       = aws_iam_role.ci.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+# Allow the CI host to publish images only to the RT Helpdesk ECR repository.
+resource "aws_iam_role_policy" "ci_ecr_push" {
+  name = "ecr-push-rt-helpdesk"
+  role = aws_iam_role.ci.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ECRAuthorizationToken"
+        Effect   = "Allow"
+        Action   = "ecr:GetAuthorizationToken"
+        Resource = "*"
+      },
+      {
+        Sid    = "PushHelpdeskRepository"
+        Effect = "Allow"
+        Action = [
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:InitiateLayerUpload",
+          "ecr:UploadLayerPart",
+          "ecr:CompleteLayerUpload",
+          "ecr:PutImage"
+        ]
+        Resource = "arn:${data.aws_partition.current.partition}:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${var.project_name}"
+      }
+    ]
+  })
+}

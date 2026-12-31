@@ -52,28 +52,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "backup" {
   bucket = aws_s3_bucket.backup.id
 
   rule {
-    id     = "expire-noncurrent"
-    status = "Enabled"
-
-    filter {
-      prefix = ""
-    }
-
-    noncurrent_version_expiration {
-      noncurrent_days = 30
-    }
-  }
-
-  rule {
-    id     = "expire-helpdesk-backups"
+    id     = "abort-incomplete-multipart-uploads"
     status = "Enabled"
 
     filter {
       prefix = "backups/helpdesk/"
-    }
-
-    expiration {
-      days = 14
     }
 
     abort_incomplete_multipart_upload {

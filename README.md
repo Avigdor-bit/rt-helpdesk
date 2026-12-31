@@ -11,7 +11,7 @@ This repository contains the implementation of the RT Helpdesk DevOps final proj
 
 The course workload was planned as 74 hours, within the required 70–90-hour range, with up to 16 additional troubleshooting hours. Bash scripts and cloud-init were used for host setup; Ansible was not required for this project.
 
-The application was deployed to a single-node [kind](https://kind.sigs.k8s.io/) Kubernetes cluster on an AWS EC2 application host. A separate AWS EC2 CI host runs Jenkins with a controller and a separate build agent. The pipeline checks out source code, runs tests, builds and publishes container images to Amazon ECR, and deploys approved releases to the application cluster over SSH.
+The application was deployed to a single-node [kind](https://kind.sigs.k8s.io/) Kubernetes cluster on an AWS EC2 application host. During the historical deployment, a separate AWS EC2 CI host ran Jenkins with a controller and a separate build agent. The pipeline checked out source code, ran tests, built and published container images to Amazon ECR, and deployed approved releases to the application cluster over SSH.
 
 The implementation follows the six-milestone course architecture. Claims about completed work are supported by recorded validation evidence, with known limitations identified separately.
 
@@ -19,9 +19,9 @@ The implementation follows the six-milestone course architecture. Claims about c
 |---|---|---|
 | 🟢 M1 — Application and source control | Implemented | Supplied Flask/PostgreSQL application, API and health endpoints, tests, and Git-based source control |
 | 🟢 M2 — AWS infrastructure and Terraform | Implemented; later torn down | Terraform used an adoption-based workflow: 23 pre-existing resources were brought under management, while the remaining tracked resources included the two project EC2 hosts and their key pair. A historical plan returned no changes for the 26 resources then in state. The explicitly approved destroy later removed 20 Terraform-managed resources; the post-destroy state was empty. The AWS monthly budget and SNS/SMS notifications were configured separately and are not Terraform-managed. Evidence: [Terraform and AWS verification commands](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L662) · [apply, destroy, and post-destroy verification](https://github.com/Avigdor-bit/rt-helpdesk/blob/main/README.md?plain=1#L685) · [Current EC2 inventory — December 10, 2026](evidence/aws/aws-ec2-instances-post-teardown.webp) |
-| 🟢 M3 — Containerization and Kubernetes | Implemented | Containerized application, kind cluster, application and PostgreSQL workloads, PVC, initialization job and service |
-| 🟢 M4 — Jenkins CI/CD and Amazon ECR | Implemented | Checkout, tests, image build and publication, release approval, SSH deployment, rollout and smoke checks |
-| 🟢 M5 — Monitoring, backup and recovery | Implemented and validated | Prometheus and Grafana monitoring, database availability alert with documented firing and recovery, PostgreSQL persistence verification, and successful S3 backup restoration into a separate database |
+| 🟢 M3 — Containerization and Kubernetes | Implemented during historical deployment | Containerized application, kind cluster, application and PostgreSQL workloads, PVC, initialization job and service |
+| 🟢 M4 — Jenkins CI/CD and Amazon ECR | Implemented during historical deployment | Checkout, tests, image build and publication, release approval, SSH deployment, rollout and smoke checks |
+| 🟢 M5 — Monitoring, backup and recovery | Implemented and validated during historical deployment; later torn down | Prometheus and Grafana monitoring, database availability alert with documented firing and recovery, PostgreSQL persistence verification, and successful S3 backup restoration into a separate database |
 | 🟢 M6 — Documentation and submission | Documentation prepared | README, API and packaging documentation, validation records and supporting evidence |
 
 ---
@@ -45,7 +45,7 @@ AWS region: `il-central-1`
 │  │  - ECR publication           │      │  - PersistentVolumeClaim  │ │
 │  │  - release approval          │      │  - database init job      │ │
 │  │  - SSH deployment            │      │  - internal API service   │ │
-│  │  - rollout and smoke checks  │      │                           │ │
+│  │  - historical deployment  │      │                           │ │
 │  │                              │      │ monitoring namespace      │ │
 │  │                              │      │  - Prometheus             │ │
 │  │                              │      │  - Grafana                │ │
@@ -63,7 +63,7 @@ AWS region: `il-central-1`
 
 Components
 
-| Component | Host / Namespace | Details |
+| Component | Historical host / namespace | Details |
 |---|---|---|
 | Jenkins controller | CI host (`t3.medium`) | Coordinates CI/CD pipeline execution |
 | Jenkins build agent | CI host (`t3.medium`) | Separate agent process used for build work |
@@ -71,8 +71,8 @@ Components
 | Flask application | `helpdesk` namespace | Non-root UID/GID `10001`, read-only root filesystem configuration and Gunicorn |
 | PostgreSQL | `helpdesk` namespace | PersistentVolumeClaim-backed database |
 | Database initialization | `helpdesk` namespace | Schema initialization job |
-| Prometheus | `monitoring` namespace | Scrapes application metrics at a 15-second interval |
-| Grafana | `monitoring` namespace | RT Helpdesk dashboard; latest inspected AWS deployment used Grafana 13.3.0 |
+| Prometheus | `monitoring` namespace | Scraped application metrics at a 15-second interval |
+| Grafana | `monitoring` namespace | RT Helpdesk dashboard; the historical AWS deployment used Grafana 13.3.0 |
 | Amazon ECR | AWS | Container image registry |
 | Amazon S3 | AWS | Encrypted Terraform remote state and PostgreSQL backup storage |
 
@@ -357,7 +357,7 @@ Troubleshooting summary
 | Plugin executable not found by the shell | Plugin directory was not in the current shell PATH | `where.exe session-manager-plugin` returned the installed executable |
 | End-to-end connection | Instance registration and local plugin were both ready | `aws ssm start-session` returned a SessionId and interactive shell prompt |
 
-Outcome: Session Manager access to the Jenkins EC2 host was successfully established on 5 December 2026. This provides an administrative access path without opening an inbound SSH port for the SSM session. The Jenkins CI/CD deployment stage continues to use its separately documented SSH deployment path; this SSM procedure does not change that pipeline behavior.
+Outcome: Session Manager access to the Jenkins EC2 host was successfully established on 5 December 2026. This provides an administrative access path without opening an inbound SSH port for the SSM session. The historical Jenkins CI/CD pipeline used a separately documented SSH deployment path. The SSM procedure provided administrative access and did not replace or modify that deployment mechanism.
 
 Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
 
@@ -380,7 +380,7 @@ The kind configuration and Kubernetes manifests are maintained under `reference/
 | `backup-rbac.yaml` | Restricted backup permissions |
 | `monitoring.yaml` | Prometheus and Grafana workloads, storage and discovery permissions |
 
-The API runs as one replica in the `helpdesk` namespace. PostgreSQL runs as a one-replica StatefulSet with a 2 GiB PVC. Monitoring runs in the `monitoring` namespace.
+During the historical deployment, the API ran as one replica in the `helpdesk` namespace. PostgreSQL ran as a one-replica StatefulSet with a 2 GiB PVC. Monitoring ran in the `monitoring` namespace.
 
 Application hardening includes non-root execution, a read-only root filesystem, writable `/tmp`, dropped Linux capabilities, disabled privilege escalation, and startup, liveness and readiness probes.
 
@@ -390,7 +390,7 @@ PostgreSQL pod replacement was tested. The PVC remained Bound and the live ticke
 
 Step 4 — Build the Jenkins CI/CD Pipeline (Milestone 4)
 
-Jenkins runs on the CI host with a separate build agent labelled `helpdesk-build`. The pipeline is defined in the repository's root `Jenkinsfile`.
+During the historical deployment, Jenkins ran on the CI host with a separate build agent labelled `helpdesk-build`. The pipeline definition remains in the repository's root `Jenkinsfile`.
 
 The pipeline has five stages:
 
@@ -410,11 +410,11 @@ The pipeline uses SSH host-key checking and cleans up its Compose test resources
 
 Step 5 — Add Monitoring, Backup and Recovery (Milestone 5)
 
-Prometheus and Grafana are deployed in the `monitoring` namespace using the workloads and permissions defined in `reference/k8s/monitoring.yaml`.
+During the historical deployment, Prometheus and Grafana were deployed in the `monitoring` namespace using the workloads and permissions defined in `reference/k8s/monitoring.yaml`.
 
-Prometheus scrapes the Helpdesk API at 15-second intervals. The Grafana dashboard (`rt-helpdesk`) contains seven panels covering target reachability, database availability, API request rate, HTTP 5xx percentage, P95 latency, response status rate and process memory.
+During the historical deployment, Prometheus scraped the Helpdesk API at 15-second intervals. The Grafana dashboard (`rt-helpdesk`) contained seven panels covering target reachability, database availability, API request rate, HTTP 5xx percentage, P95 latency, response status rate and process memory.
 
-The `HelpdeskDatabaseUnavailable` alert monitors `helpdesk_database_up` and uses a 60-second pending period. A controlled database outage and recovery test was performed: the database availability metric reached zero, the alert fired, PostgreSQL was restored, and the alert cleared after recovery.
+The deployed `HelpdeskDatabaseUnavailable` alert monitored `helpdesk_database_up` and used a 60-second pending period. A controlled database outage and recovery test was completed on 25 November 2026: the database availability metric reached zero, the alert fired after its 60-second pending period, PostgreSQL was restored, and the alert cleared after recovery.
 
 No external email, Slack or PagerDuty notification delivery is claimed.
 
@@ -635,7 +635,7 @@ Change record: No Terraform apply, import, state modification, or AWS infrastruc
 
 ☁️ Infrastructure and AWS Cost Verification
 
-Terraform validation
+Historical Terraform validation
 
 The Terraform configuration was checked from the `infrastructure/` directory.
 
@@ -660,7 +660,7 @@ Before the approved teardown, the following two project instances were confirmed
 | `rt-helpdesk-ci-host` | `t3.medium` | Running | `10.0.1.27` |
 | `rt-helpdesk-app-host` | `t3.large` | Running | `10.0.1.138` |
 
-The CI host runs Jenkins and the separate build agent. The application host runs the kind Kubernetes cluster and its application and monitoring workloads.
+Before teardown, the CI host ran Jenkins and the separate build agent. The application host ran the kind Kubernetes cluster and its application and monitoring workloads.
 
 Terraform remote state
 

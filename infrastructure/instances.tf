@@ -17,6 +17,7 @@ module "ci_host" {
   subnet_id         = aws_subnet.public.id
   security_group_id = aws_security_group.ci.id
   key_name          = aws_key_pair.admin.key_name
+  instance_profile  = aws_iam_instance_profile.ci.name
 }
 
 # Kubernetes application and monitoring host.

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # Run from repository root on the application host as the cluster administrator.
 set -euo pipefail
-ns=${1:?Usage: bootstrap-app.sh helpdesk IMAGE_DIGEST}
+ns=${1:?Usage: bootstrap-app.sh helpdesk IMAGE_DIGEST BACKUP_BUCKET}
 image=${2:?Supply the private ECR image reference by digest}
+backup_bucket=${3:?Supply the Terraform-managed S3 backup bucket name}
 [[ "$ns" == helpdesk ]]
 [[ "$image" =~ ^391924456595\.dkr\.ecr\.il-central-1\.amazonaws\.com/rt-helpdesk@sha256:[a-f0-9]{64}$ ]]
+[[ ${#backup_bucket} -ge 3 && ${#backup_bucket} -le 63 ]]
+[[ "$backup_bucket" =~ ^[a-z0-9][a-z0-9.-]*[a-z0-9]$ ]]
+[[ "$backup_bucket" != *..* && "$backup_bucket" != *.-* && "$backup_bucket" != *-.* ]]
 
 expected_context="kind-${KIND_CLUSTER_NAME:-rt-helpdesk}"
 actual_context=$(kubectl config current-context)
@@ -54,8 +58,7 @@ sudo install -m 0644 reference/linux/helpdesk-ecr-refresh.timer /etc/systemd/sys
 sudo systemctl daemon-reload
 sudo systemctl enable --now helpdesk-ecr-refresh.timer
 
-# Configure the daily PostgreSQL backup to the existing private S3 bucket.
-backup_bucket="rt-helpdesk-backups-391924456595-ilc1"
+# Configure the daily PostgreSQL backup to the supplied private S3 bucket.
 printf 'BACKUP_BUCKET=%s\n' "$backup_bucket" |
   sudo tee /etc/helpdesk-backup.env >/dev/null
 sudo chmod 0600 /etc/helpdesk-backup.env

@@ -17,14 +17,6 @@ resource "aws_vpc_security_group_ingress_rule" "ci_ssh_admin" {
   description       = "SSH from the administrator's approved IP"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "ci_jenkins_admin" {
-  security_group_id = aws_security_group.ci.id
-  cidr_ipv4         = var.admin_cidr
-  from_port         = 8080
-  to_port           = 8080
-  ip_protocol       = "tcp"
-  description       = "Jenkins UI from the administrator's approved IP"
-}
 
 resource "aws_vpc_security_group_egress_rule" "ci_all_ipv4" {
   security_group_id = aws_security_group.ci.id
