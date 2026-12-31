@@ -1,11 +1,11 @@
 
-🎫 RT Helpdesk — DevOps Final Project
+# 🎫 RT Helpdesk — DevOps Final Project
 
 > A Flask + PostgreSQL helpdesk application delivered through a DevOps lifecycle: AWS infrastructure as code, container packaging, a single-node kind Kubernetes cluster, Jenkins CI/CD to Amazon ECR, Prometheus/Grafana monitoring, persistent storage, and S3-backed backup and recovery.
 
 ---
 
-📖 Overview
+## 📖 Overview
 
 This repository contains the implementation of the RT Helpdesk DevOps final project for Real Time College. It uses a supplied Flask ticketing application backed by PostgreSQL. The project focuses on deploying, operating, testing and monitoring the application through DevOps tools and workflows; application business logic was not the focus of the work.
 
@@ -26,7 +26,7 @@ The implementation follows the six-milestone course architecture. Claims about c
 
 ---
 
-🏗️ Architecture
+## 🏗️ Architecture
 
 AWS region: `il-central-1`
 
@@ -61,7 +61,7 @@ AWS region: `il-central-1`
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Components
+### Components
 
 | Component | Historical host / namespace | Details |
 |---|---|---|
@@ -78,7 +78,7 @@ Components
 
 ---
 
-✅ Prerequisites
+## ✅ Prerequisites
 
 To reproduce the project, the following are required:
 
@@ -94,7 +94,7 @@ The historical AWS deployment was torn down on 9 December 2026. The `main` branc
 
 ---
 
-📂 Repository Structure
+## 📂 Repository Structure
 
 ```text
 rt-helpdesk/
@@ -150,7 +150,7 @@ rt-helpdesk/
 
 The steps below mirror the six milestones. Commands are representative of the implementation and should be adapted to your environment.
 
-Step 1 — Validate the Supplied Application and Establish Source Control (Milestone 1)
+## Step 1 — Validate the Supplied Application and Establish Source Control (Milestone 1)
 
 The project starts with a supplied Flask ticket-management application backed by PostgreSQL. Application business-logic and frontend development were not required.
 
@@ -171,7 +171,7 @@ pytest -v
 
 ---
 
-Step 2 — Provision AWS Infrastructure (Milestone 2)
+## Step 2 — Provision AWS Infrastructure (Milestone 2)
 
 During the live project deployment, AWS infrastructure was managed with Terraform in the `infrastructure/` directory, using remote state in S3. The explicitly approved teardown on 9 December 2026 later destroyed 20 Terraform-managed resources and left the Terraform state empty; no post-destroy plan was run.
 
@@ -231,15 +231,15 @@ The configured S3 backend uses bucket `rt-helpdesk-tfstate-391924456595-ilc1`, k
 
 The 30 November read-only validation described above did not run `terraform apply`, repeat imports, or modify Terraform state or AWS infrastructure. The initial Terraform apply was used in the adoption-based workflow to bring the declared resources under management and create the remaining project resources. The explicitly approved destroy operation is documented in the teardown section. Review any future proposed plan and obtain explicit authorization before applying infrastructure changes.
 
-AWS console evidence
+### AWS console evidence
 
-AWS Billing Dashboard
+#### AWS Billing Dashboard
 
 ![AWS Billing Dashboard](evidence/aws/aws-billing-dashboard.png)
 
 *Billing and Cost Management overview showing month-to-date expenditure, budget health and cost anomaly status.*
 
-AWS EC2 Infrastructure
+#### AWS EC2 Infrastructure
 
 
 
@@ -359,7 +359,7 @@ Troubleshooting summary
 
 Outcome: Session Manager access to the Jenkins EC2 host was successfully established on 5 December 2026. This provides an administrative access path without opening an inbound SSH port for the SSM session. The historical Jenkins CI/CD pipeline used a separately documented SSH deployment path. The SSM procedure provided administrative access and did not replace or modify that deployment mechanism.
 
-Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
+## Step 3 — Containerize and Deploy to Kubernetes (Milestone 3)
 
 The Dockerfile uses three stages: `base` installs runtime dependencies, `test` adds development dependencies and runs pytest, and `runtime` is the final/default application image.
 
@@ -388,7 +388,7 @@ PostgreSQL pod replacement was tested. The PVC remained Bound and the live ticke
 
 ---
 
-Step 4 — Build the Jenkins CI/CD Pipeline (Milestone 4)
+## Step 4 — Build the Jenkins CI/CD Pipeline (Milestone 4)
 
 During the historical deployment, Jenkins ran on the CI host with a separate build agent labelled `helpdesk-build`. The pipeline definition remains in the repository's root `Jenkinsfile`.
 
@@ -408,7 +408,7 @@ The pipeline uses SSH host-key checking and cleans up its Compose test resources
 
 ---
 
-Step 5 — Add Monitoring, Backup and Recovery (Milestone 5)
+## Step 5 — Add Monitoring, Backup and Recovery (Milestone 5)
 
 During the historical deployment, Prometheus and Grafana were deployed in the `monitoring` namespace using the workloads and permissions defined in `reference/k8s/monitoring.yaml`.
 
@@ -418,7 +418,7 @@ The deployed `HelpdeskDatabaseUnavailable` alert monitored `helpdesk_database_up
 
 No external email, Slack or PagerDuty notification delivery is claimed.
 
-Backup and recovery
+### Backup and recovery
 
 The repository includes `scripts/db_backup.py` and `scripts/db_restore.py`. These helpers perform local Docker Compose PostgreSQL backup and restore operations; they do not independently upload to or download from S3.
 
@@ -454,7 +454,7 @@ The following AWS Console screenshots document the Properties settings displayed
 
 ---
 
-Step 6 — Document, Validate and Submit (Milestone 6)
+## Step 6 — Document, Validate and Submit (Milestone 6)
 
 The documentation package includes:
 
@@ -523,11 +523,11 @@ The App CI run and Terraform validation run are separate GitHub Actions workflow
 
 ---
 
-✅ Verified Capabilities and Remaining Limitations
+## ✅ Verified Capabilities and Remaining Limitations
 
 The project demonstrates the core DevOps workflows required by its course architecture. The distinctions below separate capabilities supported by recorded evidence from capabilities that remain outside the demonstrated implementation.
 
-Verified capabilities and qualifications
+### Verified capabilities and qualifications
 
 1. ↩️ Release and rollback
    - Jenkins build #7 successfully built and published an application image to ECR, but its manual deployment approval timed out; that build did not deploy the image or verify a Kubernetes rollout.
@@ -549,7 +549,7 @@ Verified capabilities and qualifications
    - The container-hardening and application validation evidence is documented in the repository.
    - The evidence does not establish that every Docker and Compose packaging acceptance criterion was separately tested and recorded; see `docs/CONTAINER_PACKAGING.md` for the documented scope and gaps.
 
-Remaining architectural and operational limitations
+### Remaining architectural and operational limitations
 
 1. 🧱 High availability: The deployed Kubernetes environment is a single-node kind cluster, with a single API replica and a single PostgreSQL workload. Multi-replica or multi-node high availability has not been implemented or demonstrated.
 
@@ -563,7 +563,7 @@ Remaining architectural and operational limitations
 
 ---
 
-✅ Final Submission
+## ✅ Final Submission
 
 The original full project submission was published on GitHub `main` at commit `99523d9615e45b1b52c5ab5c65c4cc413c1533eb`. This README includes subsequent infrastructure and cost-verification documentation.
 
@@ -582,7 +582,7 @@ The original submission commit contains the application and project baseline; su
 
 Repository: https://github.com/Avigdor-bit/rt-helpdesk
 
-Submission and change-control note
+### Submission and change-control note
 
 The GitHub repository is the authoritative submitted project. Local untracked files are not part of the submission unless explicitly added and committed. The final commit and remote synchronization were verified separately.
 
@@ -602,7 +602,7 @@ Preserve the verified Git history and review all outstanding local changes befor
 
 ---
 
-Terraform State Synchronization Verification
+## Terraform State Synchronization Verification
 
 Verification date: 30 November 2026
 AWS region: `il-central-1`
@@ -633,9 +633,9 @@ Scope and qualifications
 
 Change record: No Terraform apply, import, state modification, or AWS infrastructure change was performed as part of this 30 November validation.
 
-☁️ Infrastructure and AWS Cost Verification
+## ☁️ Infrastructure and AWS Cost Verification
 
-Historical Terraform validation
+### Historical Terraform validation
 
 The Terraform configuration was checked from the `infrastructure/` directory.
 
@@ -651,7 +651,7 @@ The plan refreshed the existing AWS resources and reported:
 
 No Terraform apply was performed as part of the 30 November read-only verification.
 
-AWS EC2 infrastructure
+### AWS EC2 infrastructure
 
 Before the approved teardown, the following two project instances were confirmed running in AWS region `il-central-1` during the documented live-environment verification. This is historical status only; the December 9 teardown and December 10 post-teardown inventory are documented above.
 
@@ -662,7 +662,7 @@ Before the approved teardown, the following two project instances were confirmed
 
 Before teardown, the CI host ran Jenkins and the separate build agent. The application host ran the kind Kubernetes cluster and its application and monitoring workloads.
 
-Terraform remote state
+### Terraform remote state
 
 Terraform state is stored remotely in the S3 bucket:
 
@@ -674,7 +674,7 @@ Configured state key:
 
 The backend uses S3 state locking through `use_lockfile`.
 
-AWS monthly cost budget
+### AWS monthly cost budget
 
 An AWS cost budget named `RT-Helpdesk-Monthly-Cost` is configured with a monthly limit of USD 5.00. It was configured and verified in AWS, but it is not declared as a Terraform-managed resource in this repository.
 
@@ -691,7 +691,7 @@ The budget configuration was checked on 30 November 2026.
 
 The reported spend is the value returned by AWS Budgets at the time of verification; it is not a guarantee of the final monthly bill.
 
-Budget notifications
+### Budget notifications
 
 Three actual-spend notifications are configured. Each has an SNS subscriber:
 
@@ -710,7 +710,7 @@ SNS topic:
 Verification scope: The budget thresholds and SNS subscriptions were confirmed to be configured. This check does not claim that a threshold-crossing notification was triggered or delivered.
 
 
-Verification commands
+### Verification commands
 
 The following commands were used:
 
@@ -738,9 +738,9 @@ aws budgets describe-notifications-for-budget \
   --output json
 
 
-🧹 Infrastructure Teardown and Backup Preservation — 9 December 2026
+## 🧹 Infrastructure Teardown and Backup Preservation — 9 December 2026
 
-Terraform validation, adoption, and post-destroy verification
+### Terraform validation, adoption, and post-destroy verification
 
 Terraform formatting and validation checks passed during the historical implementation.
 
