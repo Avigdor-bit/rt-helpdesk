@@ -92,3 +92,12 @@ The local packaging evidence records a successful test-target build and 36 passi
 ## AWS account and Jenkins ownership revision: 9 November 2026
 
 The current brief and setup guide assign AWS account access, credits/budget checks, Jenkins agent setup and deployment credentials to each student. Instructor responsibilities are package validation, review, guidance and assessment. Planned work is now 74 hours with up to 16 troubleshooting hours. This supersedes earlier workload figures in this record. Only documentation changed in this revision; no application or infrastructure execution was performed.
+
+
+## Clean-provisioning Terraform revision: 15 December 2026
+
+A separate branch, `terraform-clean-provisioning`, was prepared to address the instructor's Terraform provisioning concern. It replaces the prior adoption/import-only configuration with Terraform resource declarations for a new VPC, public subnet, Internet Gateway, route table and association, security groups and explicit ingress/egress rules, IAM role/instance profile and scoped policies, a new private/versioned/encrypted backup bucket, a monthly AWS budget with actual-spend email notifications at 50%, 80% and 100%, and exactly two EC2 hosts. The configuration uses an Ubuntu 24.04 AMI data lookup, discovers the AWS account/partition, requires an administrator IPv4 /32 and SSH public key, and keeps the existing remote-state bucket as a separately bootstrapped backend prerequisite.
+
+The revised configuration intentionally creates a new backup bucket with an account/region-specific name; it does not import, replace, or delete the preserved historical backup bucket. The former `adopted-resources.tf` and review-only `imports.tf` files were removed from this branch. The historical validation results above refer to the former live deployment and must not be interpreted as validation of this new branch.
+
+No Terraform init, fmt, validate, plan, apply or destroy has been run for this branch in the current working environment. No AWS resources were created, changed or deleted while preparing it. A configured AWS plan and independent review of the exact plan are required before any apply. The branch has not been merged into `main`.

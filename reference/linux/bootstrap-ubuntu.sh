@@ -19,18 +19,38 @@ usermod -aG docker ubuntu
 
 install -d -o root -g root -m 0755 /opt/rt-helpdesk
 
+# Install AWS CLI v2 on both hosts using the official AWS ZIP installer.
+install_aws_cli() {
+  local work
+  work=$(mktemp -d)
+
+  (
+    trap 'rm -rf "$work"' EXIT
+    curl -fsSL \
+      https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip \
+      -o "$work/awscliv2.zip"
+    unzip -q "$work/awscliv2.zip" -d "$work"
+
+    local args=(
+      --install-dir /usr/local/aws-cli
+      --bin-dir /usr/local/bin
+    )
+    if [[ -x /usr/local/bin/aws ]]; then
+      args+=(--update)
+    fi
+
+    "$work/aws/install" "${args[@]}"
+  )
+
+  /usr/local/bin/aws --version
+  /usr/local/bin/aws --version 2>&1 | grep -q '^aws-cli/2\.'
+}
+
+install_aws_cli
+
 if [[ "$role" == app ]]; then
   : "${KIND_VERSION:?Set a reviewed kind version}"
   : "${KUBECTL_VERSION:?Set a reviewed kubectl version}"
-
-  # Install AWS CLI v2 using the official AWS installer.
-  # Use the supported update command when already installed by that installer.
-  if [[ -x /usr/local/bin/aws ]] && \
-     /usr/local/bin/aws --version 2>&1 | grep -q '^aws-cli/2\.'; then
-    /usr/local/bin/aws update
-  else
-    curl -fsSL https://awscli.amazonaws.com/v2/install.sh | bash -s -- --system
-  fi
 
   work=$(mktemp -d)
   trap 'rm -rf "$work"' EXIT

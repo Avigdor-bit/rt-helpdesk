@@ -11,6 +11,14 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '15'))
     }
 
+    parameters {
+        string(
+            name: 'APP_HOST_PRIVATE_IP',
+            defaultValue: '',
+            description: 'Private IPv4 address of the Terraform-managed application host'
+        )
+    }
+
     environment {
         AWS_REGION = 'il-central-1'
         ECR_REGISTRY = '391924456595.dkr.ecr.il-central-1.amazonaws.com'
@@ -74,17 +82,12 @@ pipeline {
 
         stage('Publish image to ECR') {
             steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'rt-helpdesk-ecr-publisher',
-                        usernameVariable: 'AWS_ACCESS_KEY_ID',
-                        passwordVariable: 'AWS_SECRET_ACCESS_KEY'
-                    )
-                ]) {
-                    sh '''
+                sh '''
                         set +x
                         set -eu
 
+                        unset AWS_ACCESS_KEY_ID
+                        unset AWS_SECRET_ACCESS_KEY
                         unset AWS_SESSION_TOKEN
                         unset AWS_PROFILE
                         unset AWS_DEFAULT_PROFILE
@@ -126,8 +129,7 @@ pipeline {
                             > release-image.txt
 
                         test -s release-image.txt
-                    '''
-                }
+                '''
 
                 script {
                     env.RELEASE_IMAGE = readFile('release-image.txt').trim()
@@ -171,6 +173,10 @@ pipeline {
                         printf '%s\n' "$RELEASE_IMAGE" |
                             grep -Eq '^391924456595[.]dkr[.]ecr[.]il-central-1[.]amazonaws[.]com/rt-helpdesk@sha256:[a-f0-9]{64}$'
 
+                        test -n "$APP_HOST_PRIVATE_IP"
+                        printf '%s\n' "$APP_HOST_PRIVATE_IP" |
+                            grep -Eq '^10\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?|0)\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?|0)\.(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9][0-9]?|0)$'
+
                         echo "Deploying verified image to application host..."
 
                         ssh \
@@ -180,7 +186,7 @@ pipeline {
                             -o StrictHostKeyChecking=yes \
                             -o UserKnownHostsFile=/home/buildagent/.ssh/known_hosts \
                             -o ConnectTimeout=10 \
-                            "$DEPLOY_SSH_USER@10.0.1.138" \
+                            "$DEPLOY_SSH_USER@$APP_HOST_PRIVATE_IP" \
                             "bash -s -- helpdesk '$RELEASE_IMAGE' '$RELEASE_SHA'" \
                             < reference/scripts/release.sh
                     '''

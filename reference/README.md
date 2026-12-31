@@ -2,7 +2,7 @@
 
 This folder supplies Terraform, Kubernetes, Linux and Jenkins reference code in addition to the application starter. For the supported 70-90 hour beginner path, provide the setup and permission templates. Students may reuse the examples, but must configure their own repository and environment and explain the result. It is an instructional baseline, not a claim of a verified cloud deployment. Read `../docs/VALIDATION.md` for actual checks.
 
-The reference uses Ubuntu 24.04 amd64, two EC2 instances, one kind cluster, a private Amazon ECR container image, private S3 backups, and SSH tunnels for browser access. Jenkins runs trusted-main builds on a separate Linux user. Prometheus discovers app Pods in the single `helpdesk` namespace. The baseline Grafana dashboard has three panels and the Kubernetes configuration enables one database-unavailable alert. Database and monitoring storage use kind's local storage provider and therefore remain tied to one EC2 host.
+The reference uses Ubuntu 24.04 amd64, two EC2 instances, one kind cluster, a private Amazon ECR container image, private S3 backups, and SSH tunnels for browser access. Jenkins runs trusted-main builds on a separate Linux user. Prometheus discovers app Pods in the single `helpdesk` namespace. The baseline Grafana dashboard has seven panels covering target availability, database reachability, API request rate, HTTP 5xx percentage, P95 latency, response status rate and API process memory. The Kubernetes configuration enables one database-unavailable alert. Database and monitoring storage use kind's local storage provider and therefore remain tied to one EC2 host.
 
 The revised baseline uses `helpdesk` and `monitoring`, one API replica, and a direct Jenkins deployment. Older `staging` or `production-demo` resources are not migrated or deleted by these scripts. If you already deployed the earlier version, preserve any needed data and clean up those resources separately after moving to the revised baseline.
 
@@ -80,7 +80,7 @@ Expected image reference format:
 Transfer the full reference from `release-image.txt` to the app host. From the repository root on the app host, run:
 
 ```sh
-bash reference/scripts/bootstrap-app.sh helpdesk 391924456595.dkr.ecr.il-central-1.amazonaws.com/rt-helpdesk@sha256:YOUR_DIGEST
+bash reference/scripts/bootstrap-app.sh helpdesk 391924456595.dkr.ecr.il-central-1.amazonaws.com/rt-helpdesk@sha256:YOUR_DIGEST rt-helpdesk-backups-391924456595-il-central-1-managed
 bash reference/scripts/bootstrap-monitoring.sh
 ```
 
@@ -94,21 +94,41 @@ To open the app, on the application host run:
 kubectl -n helpdesk port-forward service/api 8000:8000
 ```
 
-On your workstation run `ssh -L 8000:127.0.0.1:8000 ubuntu@APP_PUBLIC_IP`, then open localhost:8000. Use the same two-step method for `service/grafana` in `monitoring` on port 3000, and Prometheus on port 9090. Keep port-forward bound to localhost. Grafana credentials are set interactively during bootstrap. Its Kubernetes dashboard is under DevOps Lab and shows target availability, API request rate and error percentage.
+On your workstation run `ssh -L 8000:127.0.0.1:8000 ubuntu@APP_PUBLIC_IP`, then open localhost:8000. Use the same two-step method for `service/grafana` in `monitoring` on port 3000, and Prometheus on port 9090. Keep port-forward bound to localhost. Grafana credentials are set interactively during the first bootstrap. The monitoring bootstrap can be rerun to refresh its ConfigMaps and restart Prometheus and Grafana. Its Kubernetes dashboard is under DevOps Lab and has seven panels: target availability, database reachability, API request rate, HTTP 5xx percentage, P95 latency, response status rate and API process memory.
 
 The database container performs its own initial filesystem setup. The API and monitoring run with non-root users and a read-only root filesystem. These manifests intentionally do not enforce a namespace-wide restricted Pod policy on the standard PostgreSQL image.
 
 ## 4. Jenkins configuration
 
-Access Jenkins through `ssh -L 8080:127.0.0.1:8080 ubuntu@CI_PUBLIC_IP`. Complete initial setup yourself, create named users and configure authorization. No separate promotion-approval group is required for the baseline. Install Pipeline, Git, Credentials Binding and SSH Build Agents plugins. Disable anonymous access and set the built-in controller executor count to zero.
+Access Jenkins through `ssh -L 8080:127.0.0.1:8080 ubuntu@CI_PUBLIC_IP`. Complete initial setup yourself, create named users and configure authorization. No separate promotion-approval group is required for the baseline. Install Pipeline, Git, Credentials Binding and SSH Credentials plugins. Disable anonymous access and set the built-in controller executor count to zero.
 
-Configure your own SSH build agent called `helpdesk-build`, label `helpdesk-build`, remote directory `/home/buildagent/agent`, launched as `buildagent` on localhost. Generate a dedicated agent SSH key, place its public key in buildagent's authorized_keys with correct ownership/permissions, and store its private key as a Jenkins credential. Verify the local host key. Do not reuse the cloud administrator key.
+Create a permanent inbound agent named `helpdesk-build`, with label `helpdesk-build` and remote directory `/home/buildagent/agent`. Select the inbound-agent launch method and use WebSocket connectivity. The agent runs as the dedicated Linux account `buildagent` on the CI host; it does not use SSH to connect to the controller and requires no agent SSH key.
 
-Verify the agent is online. Run a small test job restricted to the `helpdesk-build` label that executes `id -un` and `docker version`. Confirm the user is `buildagent`, Docker is reachable, and the controller has zero executors. Preserve this output as setup evidence. One agent process on your own CI host is sufficient; you do not need a third EC2 instance.
+After creating the node, obtain its secret from the Jenkins UI. Copy the repository to `/opt/rt-helpdesk` on the CI host if it is not already there. Open a root login shell using `sudo -i`. Enter the following commands. The agent secret is read silently rather than typed into a command:
 
-Container scanning is an optional extension. The baseline Jenkinsfile does not require Trivy. No credentialed release job may run untrusted PR code.
+```sh
+read -r -p 'Jenkins URL [http://127.0.0.1:8080]: ' JENKINS_URL
+JENKINS_URL=${JENKINS_URL:-http://127.0.0.1:8080}
+read -r -p 'Agent name [helpdesk-build]: ' AGENT_NAME
+AGENT_NAME=${AGENT_NAME:-helpdesk-build}
+read -r -s -p 'Agent secret: ' AGENT_SECRET
+printf '\n'
+export JENKINS_URL AGENT_NAME AGENT_SECRET
+bash /opt/rt-helpdesk/reference/linux/configure-jenkins-agent.sh
+status=$?
+unset AGENT_SECRET JENKINS_URL AGENT_NAME
+exit "$status"
+```
 
-Provision a dedicated SSH public key for the `deploy` user on the app host. Store its private key in Jenkins using the credential ID **rt-helpdesk-deploy-ssh**, with username `deploy`. Verify the app host's SSH host key through your trusted administrator connection and install the verified entry in `/home/buildagent/.ssh/known_hosts` on the CI host, with ownership and permissions that allow the `buildagent` user to read it. The tracked root `Jenkinsfile` uses this exact path with `StrictHostKeyChecking=yes`; it does not use a Jenkins secret-file credential for known_hosts. Do not rely on an unverified ssh-keyscan result. The entry must match the app host's private address, `10.0.1.138`.
+Do not enable shell tracing while handling the secret. The configuration script stores the secret separately in `/etc/rt-helpdesk/jenkins-agent.secret`, owned by `root:buildagent` with mode `0640`. The directory is `root:buildagent` mode `0750`; the non-secret environment file is `root:root` mode `0600`. Jenkins Remoting reads the secret using `-secret @/etc/rt-helpdesk/jenkins-agent.secret`, so the secret itself is not included in the Java process arguments. The script installs the systemd service but deliberately neither enables nor starts it. After leaving the root shell, verify the Jenkins node name and label, then enable and start the service with `sudo systemctl enable --now rt-helpdesk-jenkins-agent.service`. Keep the secret out of shell history, logs and Git.
+
+Verify the inbound agent is online. Run a small test job restricted to the `helpdesk-build` label that executes `id -un` and `docker version`. Confirm the user is `buildagent`, Docker is reachable, and the controller has zero executors. Preserve this output as setup evidence. One agent process on your own CI host is sufficient; you do not need a third EC2 instance.
+
+Container scanning is an optional extension. The baseline Jenkinsfile does not require Trivy.
+
+**Agent security boundary:** Do not execute untrusted pull-request or fork code on the `helpdesk-build` agent, including in jobs that do not use deployment credentials. Jobs run as `buildagent`, which can read the inbound-agent secret file and access the agent's Docker daemon and its configured permissions. Configure the Pipeline-from-SCM job to build only `*/main`; disable pull-request and fork discovery for this agent. Protect `main` and restrict repository write access, Jenkins job configuration and build permissions to trusted users. The Jenkinsfile's comparison with `origin/main` is an additional release-integrity check, not a substitute for these access controls. GitHub Actions remains the separate pull-request validation mechanism.
+
+Provision a dedicated SSH public key for the `deploy` user on the app host. Store its private key in Jenkins using the credential ID **rt-helpdesk-deploy-ssh**, with username `deploy`. Verify the app host's SSH host key through your trusted administrator connection and install the verified entry in `/home/buildagent/.ssh/known_hosts` on the CI host, with ownership and permissions that allow the `buildagent` user to read it. The tracked root `Jenkinsfile` uses this exact path with `StrictHostKeyChecking=yes`; it does not use a Jenkins secret-file credential for known_hosts. Do not rely on an unverified ssh-keyscan result. The known_hosts entry must match the current Terraform-managed app host private IP. Supply that same private IP through the Jenkins build parameter `APP_HOST_PRIVATE_IP` for each deployment; obtain it from the Terraform output `app_host_private_ip` after provisioning.
 
 Create namespace-restricted release credentials on the app host:
 
@@ -118,11 +138,11 @@ bash reference/scripts/issue-release-kubeconfigs.sh
 
 Refresh before each lab day. Tokens are requested for 24h and may expire sooner under API-server policy. They are written mode0600 for `deploy`, never printed or committed. The release Role can patch only the API Deployment and inspect/exec Pods within its namespace. This is still a powerful namespace trust boundary. It cannot administer the cluster or modify another namespace's resources through that identity.
 
-Use the Jenkins username/password credential **rt-helpdesk-ecr-publisher** for the scoped ECR publisher identity. Configure the Pipeline-from-SCM job for `*/main` with the repository-root `Jenkinsfile` as its script path. Restrict who can edit this job/repository, and protect main. Do not create a credentialed multibranch job for arbitrary branches.
+The CI host's EC2 instance role supplies the scoped ECR publishing permissions. Do not create or configure a static `rt-helpdesk-ecr-publisher` Jenkins credential. Configure the Pipeline-from-SCM job for `*/main` with the repository-root `Jenkinsfile` as its script path. Restrict who can edit this job/repository, and protect main. Do not create a credentialed multibranch job for arbitrary branches.
 
-The tracked repository-root `Jenkinsfile` is the authoritative pipeline configured by the setup instructions. It validates that the checkout is the current trusted `main` revision, reruns the supplied tests against disposable PostgreSQL for that exact SHA, builds the runtime image, publishes it to the private ECR repository, and archives the immutable digest in `release-image.txt`. It then requests manual approval before deployment. After approval, it connects to the application host as `deploy` using strict SSH host-key verification and invokes `reference/scripts/release.sh` for the `helpdesk` namespace. The separate `reference/Jenkinsfile` is an older illustrative template; it is not the active repository-root pipeline.
+The tracked repository-root `Jenkinsfile` is the authoritative pipeline configured by the setup instructions. It validates that the checkout is the current trusted `main` revision, reruns the supplied tests against disposable PostgreSQL for that exact SHA, builds the runtime image, publishes it to the private ECR repository, and archives the immutable digest in `release-image.txt`. It then requests manual approval before deployment. After approval, it validates the `APP_HOST_PRIVATE_IP` build parameter, connects to the application host as `deploy` using strict SSH host-key verification and invokes `reference/scripts/release.sh` for the `helpdesk` namespace. The CI host's EC2 instance role is used for ECR publishing. The separate `reference/Jenkinsfile` is an older illustrative template; it is not the active repository-root pipeline.
 
-The release helper performs the digest-pinned deployment, waits for the rollout, checks the application version and readiness, runs a ticket create/read smoke test, and attempts to restore the previous image if the release fails. These deployment and rollback mechanisms are implemented in the pipeline/helper combination. However, implementation is not the same as Jenkins execution evidence: the reviewed Jenkins builds #1–#8 do not establish a Jenkins rollback run. Build #7 is the successful release evidence; the separate local disposable kind-cluster rollback demonstration must not be described as a Jenkins or AWS rollback execution. Preserve this distinction when presenting the project.
+The release helper performs the digest-pinned deployment, waits for the rollout, checks the application version and readiness, runs a ticket create/read smoke test, and attempts to restore the previous image if the release fails. These deployment and rollback mechanisms are implemented in the pipeline/helper combination. However, implementation is not the same as Jenkins execution evidence: the reviewed Jenkins builds #1–#8 do not establish a Jenkins rollback run. Build #7 completed the test, image-build and ECR-publication stages but was aborted at the manual deployment approval stage; it is not deployment evidence. The separate local disposable kind-cluster rollback demonstration must not be described as a Jenkins or AWS rollback execution. Preserve this distinction when presenting the project.
 
 GitHub Actions continues to validate PRs with `.github/workflows/ci.yml`. Add Terraform formatting and validation for the configuration you use. Additional manifest and security scans are optional extensions. The Jenkins verification stage reruns tests rather than trusting a branch name or a check from a different SHA.
 
@@ -134,23 +154,25 @@ On the app host, AWS CLI obtains the scoped instance role automatically. Test an
 bash reference/scripts/k8s-backup.sh helpdesk YOUR_BACKUP_BUCKET
 ```
 
-**Optional scheduled backup extension:** create `/etc/helpdesk-backup.env` with `BACKUP_BUCKET=YOUR_BACKUP_BUCKET`, readable by root, then install the units:
+The application bootstrap script automatically configures scheduled PostgreSQL backups. It writes the supplied bucket name to `/etc/helpdesk-backup.env`, installs the backup systemd service and timer, and enables the timer. The backup runs as the lab administrator `ubuntu`; restrict the repository, environment file and systemd unit to trusted maintainers. Giving a separate backup identity database-only access is a useful security extension.
+
+Verify the scheduled backup configuration and recent execution on the app host:
 
 ```sh
-sudo cp reference/linux/helpdesk-backup.{service,timer} /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now helpdesk-backup.timer
-sudo systemctl start helpdesk-backup.service
+sudo systemctl status helpdesk-backup.timer --no-pager
+systemctl list-timers helpdesk-backup.timer
 sudo journalctl -u helpdesk-backup.service --no-pager
 ```
 
-The backup runs as the lab administrator `ubuntu`; restrict the repository and systemd unit to trusted maintainers. Giving a separate backup identity database-only access is a useful extension. A backup-role policy prevents S3 deletes, and the bucket expires backups after 14 days.
+The S3 bucket has versioning enabled and does not automatically expire current backups or noncurrent object versions. Its lifecycle rule only aborts incomplete multipart uploads after one day. Plan and manage backup retention explicitly to control storage costs.
 
 To test recovery, select one actual object key, download it and restore into a new disposable database. The example deliberately does not overwrite helpdesk:
 
 ```sh
 umask 077
 aws s3 cp s3://YOUR_BACKUP_BUCKET/backups/helpdesk/YOUR_TIMESTAMP.dump restored.dump
+kubectl -n helpdesk exec db-0 -- psql -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'helpdesk_restore_check1';"
+# Continue only if the query returned no rows (the disposable database does not exist).
 kubectl -n helpdesk exec db-0 -- createdb -U postgres helpdesk_restore_check1
 kubectl -n helpdesk exec -i db-0 -- pg_restore -U postgres -d helpdesk_restore_check1 --no-owner --no-privileges --exit-on-error < restored.dump
 kubectl -n helpdesk exec db-0 -- psql -U postgres -d helpdesk_restore_check1 -c 'SELECT id,title,status FROM helpdesk.tickets ORDER BY id;'

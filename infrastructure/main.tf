@@ -1,6 +1,6 @@
 # RT Helpdesk infrastructure root module.
-# Adopts the existing network, security groups, backup bucket and IAM
-# resources, and defines the CI and application EC2 hosts.
+# This configuration provisions a new project VPC, subnet, routing,
+# security groups, IAM resources, private backup bucket and two EC2 hosts.
 locals {
-  project = "rt-helpdesk"
+  project = var.project_name
 }

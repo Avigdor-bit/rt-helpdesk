@@ -9,10 +9,10 @@ kubectl -n monitoring create configmap grafana-datasources \
   --from-file=monitoring/grafana/provisioning/datasources/prometheus.yml \
   --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n monitoring create configmap grafana-dashboards \
-  --from-file=monitoring/grafana/provisioning/helpdesk.yml \
+  --from-file=monitoring/grafana/provisioning/dashboards/helpdesk.yml \
   --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n monitoring create configmap grafana-dashboard-json \
-  --from-file=helpdesk.json=monitoring/grafana/dashboards/helpdesk.json \
+  --from-file=helpdesk.json=monitoring/grafana/dashboards/helpdesk-only/helpdesk.json \
   --dry-run=client -o yaml | kubectl apply -f -
 if ! kubectl -n monitoring get secret grafana-secret >/dev/null 2>&1; then
   read -r -s -p 'New Grafana admin password (at least 16 characters): ' pass; echo

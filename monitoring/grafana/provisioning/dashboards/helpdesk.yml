@@ -8,4 +8,4 @@ providers:
     editable: false
     updateIntervalSeconds: 15
     options:
-      path: /var/lib/grafana/dashboards/helpdesk-only
+      path: /var/lib/grafana/dashboards

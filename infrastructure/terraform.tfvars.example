@@ -1,0 +1,12 @@
+aws_region                = "il-central-1"
+project_name              = "rt-helpdesk"
+vpc_cidr                  = "10.0.0.0/16"
+public_subnet_cidr        = "10.0.1.0/24"
+# Replace with your current public IPv4 address in /32 form.
+admin_cidr                = "203.0.113.10/32"
+ssh_public_key_path       = "~/.ssh/id_ed25519.pub"
+ci_instance_type          = "t3.medium"
+app_instance_type         = "t3.large"
+monthly_budget_usd        = 5
+# Replace with an address you control. AWS may require email confirmation.
+budget_notification_email = "student@example.com"

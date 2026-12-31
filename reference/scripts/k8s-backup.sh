@@ -77,7 +77,7 @@ kubectl --kubeconfig="$kubeconfig" config set-context backup \
 kubectl --kubeconfig="$kubeconfig" config use-context backup >/dev/null
 unset token
 
-# Export PostgreSQL in custom format using the restricted identity.
+# Use the restricted Kubernetes identity for Pod access; pg_dump connects as the PostgreSQL superuser.
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 
 KUBECONFIG="$kubeconfig" kubectl -n "$ns" exec db-0 -- \
