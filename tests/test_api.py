@@ -10,7 +10,7 @@ def test_health_does_not_connect(client, monkeypatch):
 
 def test_version_and_request_id(client):
     response = client.get("/version")
-    assert response.json["version"] == "deliberately-wrong-sha"
+    assert response.json["version"] == "test-sha"
     assert len(response.headers["X-Request-ID"]) == 32
 
 
